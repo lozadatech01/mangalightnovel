@@ -5,6 +5,7 @@ import { inlineCubeUrl, parseReaderCubeView, type CubeParams } from "@/lib/admin
 import { customerType, departmentId } from "@/lib/portal/config";
 import { engagementUrl, engagementView, engagementWindow, unavailableEngagement } from "@/lib/admin/title-engagement-model";
 import { loadTitleEngagement } from "@/lib/admin/title-engagement";
+import ReadingQuestions from "./reading-questions";
 import TitleEngagementCube from "./title-engagement-cube";
 
 export const metadata = { title: "Manga & Light Novel Analytics" };
@@ -36,7 +37,8 @@ export default async function MangaAnalytics({ searchParams }: { searchParams: P
   const now = new Date();
   const view = engagementView(params, now);
   const window = engagementWindow(view, now);
-  const { results, catalog } = report.id === "title-engagement"
+  const entry = report.id === "title-engagement" && Object.keys(params).every(key => key === "report");
+  const { results, catalog } = !entry && report.id === "title-engagement"
     ? await loadTitleEngagement(view, window) : { results: null, catalog: null };
   if (results) {
     const lastPage = Math.max(1, Math.ceil(results.memberCount / 12));
@@ -55,9 +57,9 @@ export default async function MangaAnalytics({ searchParams }: { searchParams: P
           </Link>
         ))}
       </nav>
-      {report.id === "title-engagement" ? (
+      {entry ? <ReadingQuestions view={view}/> : report.id === "title-engagement" ? (
         <TitleEngagementCube view={view} window={window} report={results ?? unavailableEngagement(view, window)} catalog={catalog}
-          now={now} sourceAvailable={results !== null} />
+          now={now} comparisonOpen={params.compare === "yes"} sourceAvailable={results !== null} />
       ) : (
         <section className="ink-register" aria-labelledby="analytics-report-heading">
           <h2 id="analytics-report-heading">{report.label}</h2>

@@ -86,3 +86,4 @@ body { background:var(--press-paper); color:var(--press-ink); }
 .press-reader>a {color:var(--press-wine);font-size:.9rem;text-decoration:underline;}
 .press-reader>section {margin:1.5rem auto;max-width:52rem;}
 .press-reader button {display:block;background:var(--press-wine);border-radius:4px;padding:.7rem 1.2rem;color:white;margin:1.5rem auto;min-height:44px;}
+.reading-pending {display:inline-block;margin-inline:.4rem;font:.8rem/1.4 system-ui,sans-serif;color:var(--press-wine);}
