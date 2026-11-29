@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import Form from "next/form";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
@@ -26,7 +27,7 @@ export default async function CustomerCatalog({ id, displayName, query, page }: 
   return <main className="sr-shell sp-panel press-library" data-dept={departmentId}>
     <header className="sr-top">
       <div><div className="press-wordmark">Loxada <i>Ink</i></div><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
-      <form action={signOut}><button className="sp-signout" type="submit">Sign out</button></form>
+      <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
     </header>
     {catalogConfig.config ? <section className="sr-card" aria-labelledby="plan">
       <h2 id="plan">Prepaid access</h2>
