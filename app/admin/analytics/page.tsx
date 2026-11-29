@@ -46,7 +46,7 @@ export default async function MangaAnalytics({ searchParams }: { searchParams: P
   return (
     <main className="ink-directory">
       <header className="ink-heading">
-        <div><h1>Manga &amp; Light Novel Analytics</h1></div>
+        <div><h1>Analytics</h1></div>
       </header>
       <nav className={`${styles.tabs} mt-4`} data-dept={departmentId} aria-label="Analytics reports">
         {reports.map(item => (

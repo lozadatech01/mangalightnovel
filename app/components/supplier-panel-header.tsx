@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
-import { accountLabels, departmentName, supplierWorkPanelName } from "@/lib/portal/config";
+import { accountLabels, supplierWorkPanelName } from "@/lib/portal/config";
 
 type SupplierPanelHeaderProps = {
   current: "overview" | "supply" | "application" | "messages";
@@ -25,7 +25,7 @@ export default function SupplierPanelHeader({
   return <>
     <header className="sr-top sp-head">
       <div>
-        <span className="sr-kicker">{departmentName} / Supplier panel</span>
+        <span className="sr-kicker">Loxada Ink · Supplier workspace</span>
         <h1>{title}</h1>
         <p>{displayName} · {accountLabels[accountType] ?? "Supplier"}</p>
         {description ? <p>{description}</p> : null}

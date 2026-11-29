@@ -1,7 +1,7 @@
 import Form from "next/form";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
-import { departmentId, departmentName } from "@/lib/portal/config";
+import { departmentId } from "@/lib/portal/config";
 import { catalogConfig } from "@/lib/portal/customer-config";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -23,9 +23,9 @@ export default async function CustomerCatalog({ id, displayName, query, page }: 
   const pageHref = (pageNumber: number) => "/portal?" + new URLSearchParams({ q: search, page: String(pageNumber) });
   const access = data?.access;
 
-  return <main className="sr-shell sp-panel" data-dept={departmentId}>
+  return <main className="sr-shell sp-panel press-library" data-dept={departmentId}>
     <header className="sr-top">
-      <div><p className="sr-kicker">{departmentName}</p><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
+      <div><div className="press-wordmark">Loxada <i>Ink</i></div><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
       <form action={signOut}><button className="sp-signout" type="submit">Sign out</button></form>
     </header>
     {catalogConfig.config ? <section className="sr-card" aria-labelledby="plan">

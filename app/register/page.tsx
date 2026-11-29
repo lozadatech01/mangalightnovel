@@ -11,8 +11,8 @@ export default async function CreateInkAccount({searchParams}:{searchParams:Prom
  const {error}=await searchParams;
  return <main className="ink-signup"><div className="ink-signup-shell">
   <section className="ink-signup-intro"><div>
-   <span className="ink-kicker">LOXADA / INK</span>
-   <h1>Stories start here.</h1>
+   <div className="press-wordmark">Loxada <i>Ink</i></div>
+   <h1>Join Loxada Ink</h1>
    <p>One Manga &amp; Light Novel space for people who read and for independent authors who want to submit original work.</p>
   </div>
   <p className="ink-signup-note">Reading is free for eligible releases. Authors register here first, then complete an application inside their account. Publishers join by invitation.</p>
