@@ -1,3 +1,4 @@
+import SubmitButton from "@/app/components/feedback/submit-button";
 import Link from "next/link";
 import {register} from "@/app/actions/auth";
 import NewPasswordFields from "./password-fields";
@@ -28,7 +29,7 @@ export default async function CreateInkAccount({searchParams}:{searchParams:Prom
     </select></label>
     <label htmlFor="ink-email">Email address<input id="ink-email" name="email" type="email" autoComplete="email" maxLength={254} required/></label>
     <NewPasswordFields/>
-    <button type="submit">Create account</button>
+    <SubmitButton pendingLabel="Creating account…">Create account</SubmitButton>
    </form>
    <p className="ink-subtext">Creating an author account does not authorize publication. Publishing rights and manuscripts are reviewed separately.</p>
    <Link href="/login" className="ink-text-link">Already registered? Sign in</Link>
