@@ -16,12 +16,12 @@ export default function SupplierPanelHeader({
   current,
   displayName,
   accountType,
-  canMessage,
+
   title,
   description,
 }: SupplierPanelHeaderProps) {
   const workPanel = supplierWorkPanelName(accountType);
-  const inAccount = current === "application" || current === "messages";
+
 
   return <>
     <header className="sr-top sp-head">
@@ -36,17 +36,9 @@ export default function SupplierPanelHeader({
       </form>
     </header>
     <nav className="sp-nav" aria-label="Supplier panel navigation">
-      <Link href="/portal" aria-current={current === "overview" ? "page" : undefined}>Overview</Link>
-      {workPanel ? (
-        <Link href="/portal/supply" aria-current={current === "supply" ? "page" : undefined}>{workPanel}</Link>
-      ) : null}
-      <Link href="/portal/application" aria-current={inAccount ? "location" : undefined}>Supplier account</Link>
+      {workPanel && <Link href="/portal/supply" aria-current={current==="supply"?"page":undefined}>{workPanel}</Link>}
+      <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
+      <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link>
     </nav>
-    {inAccount && canMessage ? (
-      <nav className="sp-nav sp-subnav" aria-label="Supplier account sections">
-        <Link href="/portal/application" aria-current={current === "application" ? "page" : undefined}>Application</Link>
-        <Link href="/portal/messages" aria-current={current === "messages" ? "page" : undefined}>Messages</Link>
-      </nav>
-    ) : null}
   </>;
 }

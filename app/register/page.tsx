@@ -8,8 +8,8 @@ const errors:Record<string,string>={
  failed:"Could not create this account. Review the details and try again.",
  configuration:"Account registration is unavailable."
 };
-export default async function CreateInkAccount({searchParams}:{searchParams:Promise<{error?:string}>}){
- const {error}=await searchParams;
+export default async function CreateInkAccount({searchParams}:{searchParams:Promise<{error?:string;role?:string}>}){
+ const {error,role}=await searchParams;
  return <main className="ink-signup"><div className="ink-signup-shell">
   <section className="ink-signup-intro"><div>
    <div className="press-wordmark">Loxada <i>Ink</i></div>
@@ -23,7 +23,7 @@ export default async function CreateInkAccount({searchParams}:{searchParams:Prom
    {error&&<p className="ink-message" role="alert">{errors[error]??errors.failed}</p>}
    <form action={register}>
     <label htmlFor="ink-name">Name shown on your account<input id="ink-name" name="display_name" autoComplete="name" maxLength={80} minLength={2} required/></label>
-    <label htmlFor="ink-role">I want to join as<select id="ink-role" name="account_type" required>
+    <label htmlFor="ink-role">I want to join as<select id="ink-role" name="account_type" defaultValue={role==="creator"?"creator":"reader"} required>
      <option value="reader">Reader — read Manga &amp; Light Novels</option>
      <option value="creator">Independent author — apply to publish</option>
     </select></label>

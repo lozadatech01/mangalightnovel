@@ -1,47 +1,35 @@
 "use client";
-
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { departmentId } from "@/lib/portal/config";
+import {usePathname} from "next/navigation";
+import {useState} from "react";
 import styles from "./workspace-tabs.module.css";
 
-const supplierViews = [
-  { href: "/admin/relations", label: "Invitations & Messages" },
-  { href: "/admin/onboarding", label: "Applications" },
-  { href: "/admin/supply-work", label: "Supply submissions" },
-  { href: "/admin/supplier-activity", label: "Activity" },
+const mainLinks = [
+  ["/admin/supply-work","Titles"], ["/admin/relations","Suppliers"],
+  ["/admin/analytics","Reports"], ["/admin/accounts","Accounts"]
 ] as const;
+const supplierViews = [
+  ["/admin/relations","Contacts"], ["/admin/onboarding","Applications"],
+  ["/admin/supplier-activity","Activity"]
+] as const;
+function includesPath(path:string,href:string) {return path===href || path.startsWith(href+"/");}
 
-function within(path: string, href: string) {
-  return path === href || path.startsWith(href + "/");
+export default function SectionLinks() {
+ const path=usePathname();
+ const [open,setOpen]=useState(false);
+ return <div className="v2-navigation">
+   <button type="button" className="v2-menu" aria-expanded={open} aria-controls="desk-links" onClick={()=>setOpen(!open)}>Menu</button>
+   <nav id="desk-links" className={open?"is-open":""} aria-label="Editorial navigation">
+    {mainLinks.map(([href,label])=>{
+      const active=href==="/admin/relations" ? supplierViews.some(([url])=>includesPath(path,url)) : includesPath(path,href);
+      return <Link key={href} href={href} onClick={()=>setOpen(false)} aria-current={active?"page":undefined}>{label}</Link>;
+    })}
+   </nav>
+ </div>;
 }
-
-function activeSupplierView(path: string) {
-  if (within(path, "/admin/onboarding/invite")) return supplierViews[0];
-  return supplierViews.find(view => within(path, view.href));
-}
-
-export default function SectionLinks({ homeLabel }: { homeLabel: string }) {
-  const path = usePathname();
-  return (
-    <>
-      <Link href="/admin" aria-current={path === "/admin" ? "page" : undefined}>{homeLabel}</Link>
-      <Link href="/admin/accounts" aria-current={within(path, "/admin/accounts") ? "page" : undefined}>Accounts</Link>
-      <Link href="/admin/analytics" aria-current={within(path, "/admin/analytics") ? "page" : undefined}>Analytics</Link>
-      <Link href={supplierViews[0].href} aria-current={activeSupplierView(path) ? "page" : undefined}>Suppliers</Link>
-    </>
-  );
-}
-
-export function SupplierTabs() {
-  const active = activeSupplierView(usePathname());
-  if (!active) return null;
-
-  return (
-    <nav className={styles.tabs} data-dept={departmentId} aria-label="Suppliers">
-      {supplierViews.map(view => (
-        <Link key={view.href} href={view.href} aria-current={active === view ? "page" : undefined}>{view.label}</Link>
-      ))}
-    </nav>
-  );
+export function SupplierTabs(){
+ const path=usePathname();
+ if (!supplierViews.some(([href])=>includesPath(path,href)) || path==="/admin/onboarding/invite" || path.startsWith("/admin/relations/")) return null;
+ return <nav className={styles.tabs} aria-label="Supplier views">{supplierViews.map(([href,label])=>
+  <Link key={href} href={href} aria-current={includesPath(path,href)?"page":undefined}>{label}</Link>)}</nav>;
 }

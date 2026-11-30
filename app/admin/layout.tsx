@@ -5,11 +5,11 @@ import { requireAdmin } from "@/lib/auth/authorization";
 
 export default async function EditorialLayout({children}:{children:React.ReactNode}) {
  const user=await requireAdmin();
- return <div className="press-workspace">
+ return <div className="press-workspace v2-editorial">
    <a className="press-skip" href="#editorial-content">Skip to content</a>
    <header className="press-masthead">
      <Link className="press-wordmark" aria-label="Loxada Ink home" href="/admin">Loxada <i>Ink</i></Link>
-     <nav aria-label="Editorial navigation"><SectionLinks homeLabel="Overview"/></nav>
+     <SectionLinks/>
      <details className="press-account"><summary>Account</summary><div>
        <strong>Department admin</strong><p>{user.email}</p>
        <form action={signOut}><button type="submit">Sign out</button></form>
