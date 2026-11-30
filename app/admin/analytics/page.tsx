@@ -56,6 +56,7 @@ export default async function MangaAnalytics({ searchParams }: { searchParams: P
             {item.label}
           </Link>
         ))}
+        <Link href="/admin/analytics/printed-sales">Printed edition sales</Link>
       </nav>
       {entry ? <ReadingQuestions view={view}/> : report.id === "title-engagement" ? (
         <TitleEngagementCube view={view} window={window} report={results ?? unavailableEngagement(view, window)} catalog={catalog}
