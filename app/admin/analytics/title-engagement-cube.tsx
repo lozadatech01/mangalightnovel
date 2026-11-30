@@ -1,9 +1,6 @@
 import Link from "./journey-link";
-import Form from "next/form";
-import SubmitButton from "@/app/admin/components/submit-button";
+import LiveFilters from "./live-filters";
 import styles from "./title-engagement.module.css";
-import EngagementAxes from "./engagement-axes";
-import EngagementContentFilters from "./engagement-content-filters";
 import {
   breakdownLabels, engagementBaseWindow, engagementContentMember, engagementDateMember, engagementDrill, engagementUrl, engagementValue, measureLabels,
   type Cell, type DateWindow, type EngagementCatalog, type EngagementReport, type EngagementView,
@@ -119,33 +116,11 @@ export default function TitleEngagementCube({ view, window, report, catalog, now
             </nav>}
             <details className={styles.customize} open={view.rangeError || needsTitle ? true : undefined}>
               <summary>Change scope and measure</summary>
-          <Form action="/admin/analytics#engagement-cube" className={styles.settings} key={engagementUrl(view)} noValidate>
-            <input type="hidden" name="report" value="title-engagement" />
-            <input type="hidden" name="layout" value="yes" />
-            <fieldset className={styles.layout}>
-              <legend>Group reading results</legend>
-              <EngagementAxes view={view} />
-              <label>Reading measure
-                <select name="measure" defaultValue={view.measure}>
-                  {Object.entries(measureLabels).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-                </select>
-              </label>
-              <label className={styles.totals}><input type="checkbox" name="totals" value="yes" defaultChecked={view.showTotals} /> Include table totals</label>
-            </fieldset>
-            <details className={styles.filters} open={Boolean(view.rangeError || view.publisherScope || view.work || view.kind)}>
-              <summary>Time period, publisher and title</summary>
-              <div className={styles.filterFields}>
-                <label>First month<input type="month" name="fromMonth" defaultValue={from} max={latestMonth} required /></label>
-                <label>Last month<input type="month" name="toMonth" defaultValue={to} max={latestMonth} required /></label>
-                <p className="sr-note">Up to 12 months, Manila time.</p>
-                <EngagementContentFilters catalog={catalog} view={view} />
-              </div>
-            </details>
-            <SubmitButton label="Update results" pendingLabel="Updating activity…" />
-          </Form>
+              <LiveFilters view={view} catalog={catalog} from={from} to={to} latestMonth={latestMonth}
+                comparisonOpen={comparisonOpen} now={now.toISOString()}/>
             </details>
             {!view.rangeError ? <>
-            <details className={styles.comparison} open={comparisonOpen || view.pivot || undefined}><summary>Compare in a table</summary>
+            <details data-reading-comparison className={styles.comparison} open={comparisonOpen || view.pivot || undefined}><summary>Compare in a table</summary>
             <Link href={engagementUrl({ ...view, pivot: !view.pivot }).replace("#engagement-cube","&compare=yes#engagement-cube")} className="sr-link" prefetch={false}>Swap rows and columns</Link>
             <div className="sa-table-wrap" tabIndex={0} role="region" aria-label="Title Engagement results">
               <table className="sa-table ac-table" aria-label={measureLabels[view.measure]}>
