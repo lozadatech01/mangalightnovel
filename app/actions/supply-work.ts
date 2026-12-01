@@ -2,7 +2,7 @@
 
 import { creatorTextLimit, decodeRights, parseRights, readRights } from "@/lib/portal/creator-intake";
 import { redirect } from "next/navigation";
-import { requireAdmin, requirePortal } from "@/lib/auth/authorization";
+import { requireAdmin, requireSupplierPortal } from "@/lib/auth/authorization";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { profiles } from "@/lib/portal/supply-profiles";
 import { inputText, integer, optionalId, parseFields, supplyFieldsForStep, type SupplyDetail, type SupplyFormState } from "@/lib/portal/supply-model";
@@ -19,7 +19,7 @@ const failures: Record<string, string> = {
 };
 
 export async function saveSupplyWork(state: SupplyFormState, form: FormData): Promise<SupplyFormState> {
-  const { user, account } = await requirePortal();
+  const { user, account } = await requireSupplierPortal(true);
   const profile = profiles[account.account_type];
   if (!profile) redirect("/portal");
   const step = account.account_type === "creator" ? form.get("titleStep") === "rights" ? "rights" : "details" : undefined;

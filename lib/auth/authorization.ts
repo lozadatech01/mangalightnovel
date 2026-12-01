@@ -47,3 +47,17 @@ export async function redirectSignedIn() {
   redirect("/portal");
  }
 }
+
+export async function requireSupplierPortal(checkApproval = false) {
+ const identity = await requirePortal();
+ if (isSupplier(identity.account.account_type)) return identity;
+ const { db, user, account } = identity;
+ const { data: relationship, error } = await db.from("supplier_relationships")
+  .select("supplier_type,status").eq("user_id",user.id).maybeSingle();
+ if (error || relationship?.status !== "completed" || !isSupplier(relationship.supplier_type)) redirect("/portal/supplier");
+ if (checkApproval) {
+  const { data, error } = await db.from("supplier_applications").select("status").eq("user_id",user.id).maybeSingle();
+  if (error || data?.status !== "verified") redirect("/portal/application");
+ }
+ return { ...identity, account: { ...account, account_type: relationship.supplier_type } };
+}

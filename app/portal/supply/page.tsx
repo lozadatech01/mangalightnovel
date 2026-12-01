@@ -5,7 +5,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import SupplierPanelHeader from "@/app/components/supplier-panel-header";
 import SupplyForm from "@/app/components/supply-work-form";
-import { requirePortal } from "@/lib/auth/authorization";
+import { requireSupplierPortal } from "@/lib/auth/authorization";
 import { departmentId, supplierWorkPanelName } from "@/lib/portal/config";
 import { displayValue, formatReceiptDate, integer, optionalId, supplyFieldsForStep, supplyLabel, type SupplyRead } from "@/lib/portal/supply-model";
 import { profiles } from "@/lib/portal/supply-profiles";
@@ -16,7 +16,7 @@ const panel = "/portal/supply";
 type Params = Record<string, string | string[] | undefined>;
 
 export default async function SupplierWorkPage({ searchParams }: { searchParams: Promise<Params> }) {
-  const { user, account, db } = await requirePortal();
+  const { user, account, db } = await requireSupplierPortal(true);
   const title = supplierWorkPanelName(account.account_type);
   const profile = profiles[account.account_type];
   if (!title || !profile) redirect("/portal");
