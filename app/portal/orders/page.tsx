@@ -8,7 +8,7 @@ import {payMongoCheckoutReady} from "@/lib/payments/paymongo";
 import {resume} from "@/app/portal/books/[id]/actions";
 import SubmitButton from "@/app/components/feedback/submit-button";
 const states:Record<string,string>={pending:"Awaiting payment",expired:"Checkout expired",unlocked:"Available in library",paid:"Paid · awaiting dispatch",dispatched:"Dispatched",delivered:"Delivered",refund_due:"Refund required",refunded:"Refund confirmed"};
-type Receipt={order_id:string;title:string;volume_number:number;format:string;qty:number;amount_centavos:number;refunded_centavos:number;created_at:string;status:string;expires_at:string;item_net:number;unit_tax:number;shipping:number};
+type Receipt={order_id:string;title:string;volume_number:number;format:string;qty:number;amount_centavos:number;refunded_centavos:number;payment_issue:boolean;created_at:string;status:string;expires_at:string;item_net:number;unit_tax:number;shipping:number};
 export default async function Orders({searchParams}:{searchParams:Promise<{page?:string;notice?:string}>}){
  const {user,account}=await requirePortal();if(account.account_type!=="reader") redirect("/portal");
  const params=await searchParams;const page=pageNumber(params.page);
@@ -17,6 +17,7 @@ export default async function Orders({searchParams}:{searchParams:Promise<{page?
  {params.notice&&<p role="status">{params.notice==="pending"?"Payment is awaiting reconciliation. Check the order status before retrying.":params.notice==="changed"?"The offer or reservation changed. Check your library and order history.":"Online payment is unavailable."}</p>}
  {!orders?<p role="alert">Order history could not be loaded.</p>:!orders.length?<p>No orders on this page.</p>:orders.slice(0,24).map(o=><article className="sr-card" key={o.order_id}>
  <h2>{o.title} · Volume {o.volume_number}</h2><p>{o.format==="digital"?"Digital":"Print"} · {o.qty} × {price(o.item_net+o.unit_tax)} · {states[o.status]}</p>
+ {o.payment_issue && <p role="status">A payment needs review or a refund. The department can trace it using your order reference.</p>}
  <details><summary>Purchase details</summary><p>Order {o.order_id}</p><p>Items {price(o.item_net*o.qty)} · Tax {price(o.unit_tax*o.qty)} · Delivery {price(o.shipping)}</p><strong>Total {price(o.amount_centavos)}</strong>{o.refunded_centavos>0 && <p>Confirmed refunds {price(o.refunded_centavos)}</p>}</details>
  {o.status==="pending"&&payMongoCheckoutReady()&&<form action={resume}><input type="hidden" name="order" value={o.order_id}/><SubmitButton pendingLabel="Preparing payment…">Continue payment</SubmitButton></form>}
  {o.status==="unlocked"&&<Link className="sr-link" href="/portal/library">Open library</Link>}</article>)}
