@@ -82,7 +82,7 @@ export default function TitleEngagementCube({ view, window, report, catalog, now
               <div>
                 <p className={styles.context}>{[windowLabel, publisherLabel, titleLabel, view.kind === "MANGA" ? "Manga" : view.kind === "LIGHT_NOVEL" ? "Light novel" : null].filter(Boolean).join(" · ")}</p>
               </div>
-              {!view.rangeError ? <nav className={styles.drill} aria-label="Reading table controls">
+              {!view.rangeError ? <nav className={styles.drill} aria-label="Reading date controls">
                 {up ? <Link href={up} prefetch={false}>Broader dates</Link> : null}
                 {down ? <Link href={down} prefetch={false}>Finer dates</Link> : null}
 
@@ -105,22 +105,35 @@ export default function TitleEngagementCube({ view, window, report, catalog, now
               : !total?.available ? <p className="sr-alert">Verified data covers {availablePeriods} of {dates.length} displayed periods. Totals require coverage for the full selection.</p> : null}
 
             {total?.available && !contentHeaders.length && !needsTitle && !view.rangeError && !catalogEmpty ? <p>No matching reading activity for this selection.</p> : null}
-            {!view.rangeError && contentHeaders.length>0 && <section aria-label="Reading results">
-              <ul className={styles.answers}>{contentHeaders.map(member=><li key={member.id}>
-                {member.href ? <Link href={member.href} prefetch={false}>{member.label}<span aria-hidden="true"> →</span></Link> : <span>{member.label}</span>}
-                <strong>{formatValue(cells.get(JSON.stringify([null,member.id])),view.measure)}</strong>
-              </li>)}</ul>
+            {!view.rangeError && rows.length > 0 && <section aria-label="Reading breakdown">
+              <div className={styles.browse}>
+                <h3>Browse by {view.pivot ? view.level : breakdownLabels[view.breakdown].toLowerCase()}</h3>
+                <Link className="sr-link" href={engagementUrl({ ...view, pivot: !view.pivot })} prefetch={false}>
+                  {view.pivot ? "Browse by " + breakdownLabels[view.breakdown].toLowerCase() : "Browse by " + view.level}
+                </Link>
+              </div>
+              {view.showTotals && <p>Selection total · {formatValue(grand, view.measure)}</p>}
+              <ol className={styles.answers}>{rows.map(member => <li key={member.id}>
+                <div className={styles.entry}>
+                  {member.href ? <Link href={member.href} prefetch={false}>{member.label}<span aria-hidden="true"> →</span></Link> : <span>{member.label}</span>}
+                  <strong>{renderValue(member.id, null)}</strong>
+                </div>
+                {columns.length > 0 && <details className={styles.entryDetails}>
+                  <summary>{view.pivot ? breakdownLabels[view.breakdown] : "Reading by " + view.level}</summary>
+                  <dl>{columns.map(item => <div key={item.id}>
+                    <dt>{item.href ? <Link href={item.href} prefetch={false}>{item.label}</Link> : item.label}</dt>
+                    <dd>{renderValue(member.id, item.id)}</dd>
+                  </div>)}</dl>
+                </details>}
+              </li>)}</ol>
             </section>}
-            {!view.rangeError && dateHeaders.length>0 && <nav className={styles.periods} aria-label="Explore a period">
-              {dateHeaders.map(date=>date.href?<Link href={date.href} key={date.id} prefetch={false}>{date.label}</Link>:<span key={date.id}>{date.label}</span>)}
-            </nav>}
             <details className={styles.customize} open={view.rangeError || needsTitle ? true : undefined}>
               <summary>Change scope and measure</summary>
               <LiveFilters view={view} catalog={catalog} from={from} to={to} latestMonth={latestMonth}
                 comparisonOpen={comparisonOpen} now={now.toISOString()}/>
             </details>
             {!view.rangeError ? <>
-            <details data-reading-comparison className={styles.comparison} open={comparisonOpen || view.pivot || undefined}><summary>Compare in a table</summary>
+            <details data-reading-comparison className={styles.comparison} open={comparisonOpen || undefined}><summary>Compare in a table</summary>
             <Link href={engagementUrl({ ...view, pivot: !view.pivot }).replace("#engagement-cube","&compare=yes#engagement-cube")} className="sr-link" prefetch={false}>Swap rows and columns</Link>
             <div className="sa-table-wrap" tabIndex={0} role="region" aria-label="Title Engagement results">
               <table className="sa-table ac-table" aria-label={measureLabels[view.measure]}>

@@ -152,3 +152,12 @@
 .settings {background:transparent;border:0;padding:.8rem 0;}
 .layout,.filterFields {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(12rem,100%),1fr));gap:1rem;}
 .notes {margin:1.25rem 0;font-size:.875rem;}
+
+.browse,.entry {display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap;}
+.browse h3 {font:1.35rem Georgia,serif;margin:0;}
+.answers li {display:block;padding:1rem .15rem;}
+.entryDetails summary {cursor:pointer;padding:.4rem 0;color:var(--sr-muted);}
+.entryDetails dl {margin:.1rem 0 .2rem;padding-inline-start:1rem;border-inline-start:2px solid var(--sr-border);}
+.entryDetails dl div {display:flex;justify-content:space-between;gap:.75rem;padding:.3rem 0;}
+.entryDetails dt {overflow-wrap:anywhere;min-width:0;}
+.entryDetails dd {margin:0;font-variant-numeric:tabular-nums;}
