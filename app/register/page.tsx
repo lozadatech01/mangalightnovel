@@ -16,16 +16,16 @@ export default async function CreateInkAccount({searchParams}:{searchParams:Prom
    <h1>Join Loxada Ink</h1>
    <p>One Manga &amp; Light Novel space for people who read and for independent authors who want to submit original work.</p>
   </div>
-  <p className="ink-signup-note">Reading is free for eligible releases. Authors register here first, then complete an application inside their account. Publishers join by invitation.</p>
+  <p className="ink-signup-note">Browse digital and printed editions. Authorized previews are free. Authors and publishers can apply after confirming their email.</p>
   </section>
   <section className="ink-signup-form">
    <h2>Create your account</h2><p>Start with a few details. You can sign in after completing email verification.</p>
    {error&&<p className="ink-message" role="alert">{errors[error]??errors.failed}</p>}
    <form action={register}>
-    <label htmlFor="ink-name">Name shown on your account<input id="ink-name" name="display_name" autoComplete="name" maxLength={80} minLength={2} required/></label>
-    <label htmlFor="ink-role">I want to join as<select id="ink-role" name="account_type" defaultValue={role==="creator"?"creator":"reader"} required>
-     <option value="reader">Reader — read Manga &amp; Light Novels</option>
-     <option value="creator">Independent author — apply to publish</option>
+    <label>Account type<select name="account_type" defaultValue={role==="creator" || role==="publisher" ? role : "reader"}>
+     <option value="reader">Reader</option>
+     <option value="creator">Independent author</option>
+     <option value="publisher">Publisher</option>
     </select></label>
     <label htmlFor="ink-email">Email address<input id="ink-email" name="email" type="email" autoComplete="email" maxLength={254} required/></label>
     <NewPasswordFields/>

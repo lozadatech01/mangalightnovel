@@ -1,7 +1,7 @@
 export const departmentId = "manga";
 export const departmentName = "Manga & Light Novel";
 export const customerType = "reader";
-export const selfSignupTypes: readonly string[] = ["reader","creator"];
+export const selfSignupTypes: readonly string[] = ["reader", "creator", "publisher"];
 export const invitationTypes: readonly string[] = ["publisher"];
 const supplierWorkPanels = new Map([
   ["creator", "My titles"],

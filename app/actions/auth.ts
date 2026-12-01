@@ -1,7 +1,7 @@
 "use server";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { selfSignupTypes,invitationTypes } from "@/lib/portal/config";
+import { selfSignupTypes,invitationTypes,isSupplier } from "@/lib/portal/config";
 
 function validEmail(email: string) {
  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -36,19 +36,18 @@ export async function signIn(formData: FormData) {
   await db.auth.signOut();
   redirect("/login?error=suspended");
  }
- if(invitationTypes.includes(account.account_type)) {
-  const {data:relation}=await db.from("supplier_relationships").select("status").eq("user_id",user.id).maybeSingle();
-  if(relation?.status!=="completed")redirect("/invitation");
+ if(isSupplier(account.account_type)) {
+  const {data:relation,error:relationError}=await db.from("supplier_relationships").select("status").eq("user_id",user.id).maybeSingle();
+  if(relationError || (relation ? relation.status!=="completed" : invitationTypes.includes(account.account_type)))redirect("/invitation");
  }
  redirect("/portal");
 }
 export async function register(formData: FormData) {
- const displayName=String(formData.get("display_name")??"").trim();
  const email=String(formData.get("email")??"").trim().toLowerCase();
  const password=formData.get("password");
  const confirmation=formData.get("confirm_password");
  const accountType=String(formData.get("account_type")??"");
- if (!selfSignupTypes.includes(accountType) || displayName.length<2 || displayName.length>80 ||
+ if (!selfSignupTypes.includes(accountType) ||
     !validEmail(email) || typeof password!=="string" || password.length<12 || password.length>128 ||
     password!==confirmation) redirect("/register?error=invalid");
  if (!configured()) redirect("/register?error=configuration");
@@ -57,7 +56,7 @@ export async function register(formData: FormData) {
  const {data,error}=await db.auth.signUp({
    email,password,
    options:{
-     data:{display_name:displayName,requested_portal_role:accountType},
+     data:{display_name:accountType==="reader"?"Reader":"Applicant",requested_portal_role:accountType},
      ...(origin ? {emailRedirectTo:origin+"/auth/confirm?next=/portal"} : {})
    }
  });

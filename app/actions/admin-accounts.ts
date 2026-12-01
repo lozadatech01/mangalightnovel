@@ -3,7 +3,7 @@ import {redirect} from "next/navigation";
 import {revalidatePath} from "next/cache";
 import {createClient as createServiceClient} from "@supabase/supabase-js";
 import {requireAdmin} from "@/lib/auth/authorization";
-import {invitationTypes} from "@/lib/portal/config";
+import {supplierTypes} from "@/lib/portal/config";
 import {inviteErrorFor,type InviteState} from "@/lib/supplier-invite";
 import {canReviewApplication,isApplicationRevision} from "@/lib/admin/application-review";
 function service() {
@@ -18,7 +18,7 @@ export async function inviteSupplier(_previous:InviteState,form:FormData):Promis
  const accountType=String(form.get("account_type")??"");
  const message=String(form.get("message")??"").trim();
  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||
-  displayName.length<2||displayName.length>80||!invitationTypes.includes(accountType)||
+  displayName.length<2||displayName.length>80||!supplierTypes.includes(accountType)||
   message.length<40||message.length>3000)return {error:"invalid"};
  const origin=process.env.APP_ORIGIN,admin=service();
  if(!origin||!admin)return {error:"configuration"};

@@ -1,6 +1,6 @@
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
-import {invitationTypes} from "@/lib/portal/config";
+import {invitationTypes,isSupplier} from "@/lib/portal/config";
 function assertConfigured() {
  if(!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) redirect("/login?error=configuration");
 }
@@ -25,9 +25,9 @@ export async function requirePortal() {
  if(accountError || !account) redirect("/login?error=unauthorized");
  if(account.status!=="active") redirect("/login?error=suspended");
  // The relationship stage is the authority for invited suppliers, not client-supplied auth metadata.
- if(invitationTypes.includes(account.account_type)){
+ if(isSupplier(account.account_type)){
   const {data:relation,error:relationError}=await db.from("supplier_relationships").select("status").eq("user_id",user.id).maybeSingle();
-  if(relationError || relation?.status!=="completed")redirect("/invitation");
+  if(relationError || (relation ? relation.status!=="completed" : invitationTypes.includes(account.account_type)))redirect("/invitation");
  }
  return {user,account,db};
 }
@@ -40,9 +40,9 @@ export async function redirectSignedIn() {
  if(staff?.role==="dept_admin") redirect("/admin");
  const {data:account}=await db.from("portal_accounts").select("user_id,account_type,status").eq("user_id",user.id).maybeSingle();
  if(account?.status==="active") {
-  if(invitationTypes.includes(account.account_type)){
-   const {data:relation}=await db.from("supplier_relationships").select("status").eq("user_id",user.id).maybeSingle();
-   if(relation?.status!=="completed")redirect("/invitation");
+  if(isSupplier(account.account_type)){
+   const {data:relation,error:relationError}=await db.from("supplier_relationships").select("status").eq("user_id",user.id).maybeSingle();
+   if(relationError || (relation ? relation.status!=="completed" : invitationTypes.includes(account.account_type)))redirect("/invitation");
   }
   redirect("/portal");
  }

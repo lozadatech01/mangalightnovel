@@ -16,13 +16,6 @@ const reports = [
     label: "Title Engagement",
     href: "/admin/analytics",
   },
-  {
-    id: "ad-settlements",
-    label: "Ad Settlements",
-    description: "See verified advertising income, earned creator shares, and retained income by settlement month.",
-    source: "Waiting for reconciled ad statements and approved creator allocations.",
-    href: "/admin/analytics?report=ad-settlements",
-  },
 ] as const;
 
 const legacyFilters = ["row", "col", "timeLevel", "cubeGroup", "cubeStatus", "cubePeriod", "cubeFocus"];
@@ -37,8 +30,8 @@ export default async function MangaAnalytics({ searchParams }: { searchParams: P
   const now = new Date();
   const view = engagementView(params, now);
   const window = engagementWindow(view, now);
-  const entry = report.id === "title-engagement" && Object.keys(params).every(key => key === "report");
-  const { results, catalog } = !entry && report.id === "title-engagement"
+  const entry = Object.keys(params).every(key => key === "report");
+  const { results, catalog } = !entry
     ? await loadTitleEngagement(view, window) : { results: null, catalog: null };
   if (results) {
     const lastPage = Math.max(1, Math.ceil(results.memberCount / 12));
@@ -58,15 +51,9 @@ export default async function MangaAnalytics({ searchParams }: { searchParams: P
         ))}
         <Link href="/admin/analytics/printed-sales">Printed edition sales</Link>
       </nav>
-      {entry ? <ReadingQuestions view={view}/> : report.id === "title-engagement" ? (
+      {entry ? <ReadingQuestions view={view}/> : (
         <TitleEngagementCube view={view} window={window} report={results ?? unavailableEngagement(view, window)} catalog={catalog}
           now={now} comparisonOpen={params.compare === "yes"} sourceAvailable={results !== null} />
-      ) : (
-        <section className="ink-register" aria-labelledby="analytics-report-heading">
-          <h2 id="analytics-report-heading">{report.label}</h2>
-          <p>{report.description}</p>
-          <p className="mt-3"><strong>Data unavailable.</strong> {report.source}</p>
-        </section>
       )}
     </main>
   );
