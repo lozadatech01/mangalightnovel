@@ -1,4 +1,7 @@
 import SubmitButton from "@/app/components/feedback/submit-button";
+import BookOffers from "./book-offers";
+import BookNavigation from "./book-navigation";
+import {pageNumber} from "@/lib/books/model";
 import Form from "next/form";
 import Link from "next/link";
 import { signOut } from "@/app/actions/auth";
@@ -10,9 +13,9 @@ type Listing = { id: string; title: string; label: string; price?: number; avail
 type Result = { items: Listing[]; access: { state: "active" | "inactive" | "unavailable"; endsAt?: string } | null };
 
 const pesos = new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" });
-const manila = new Intl.DateTimeFormat("en-PH", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Manila" });
 
-export default async function CustomerCatalog({ id, displayName, query, page }: { id: string; displayName: string; query?: string; page?: string }) {
+
+export default async function CustomerCatalog({ id, displayName, query, page, booksPage }: { id: string; displayName: string; query?: string; page?: string; booksPage?:string }) {
   const search = typeof query === "string" ? query.trim().slice(0,100) : "";
   const requested = typeof page === "string" && /^\d{1,6}$/.test(page) ? Number(page) : 1;
   const current = Math.max(1, Math.min(100000, requested));
@@ -22,20 +25,15 @@ export default async function CustomerCatalog({ id, displayName, query, page }: 
   const items = data?.items.slice(0,24) ?? [];
   const canAdvance = (data?.items.length ?? 0) > 24;
   const pageHref = (pageNumber: number) => "/portal?" + new URLSearchParams({ q: search, page: String(pageNumber) });
-  const access = data?.access;
+
 
   return <main className="sr-shell sp-panel press-library" data-dept={departmentId}>
     <header className="sr-top">
       <div><div className="press-wordmark">Loxada <i>Ink</i></div><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
       <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
     </header>
-    {catalogConfig.config ? <section className="sr-card" aria-labelledby="plan">
-      <h2 id="plan">Prepaid access</h2>
-      <p>₱200 for 30 days. Renew manually after an active period ends.</p>
-      {access?.state === "active" && access.endsAt ? <p>Active until {manila.format(new Date(access.endsAt))} PHT.</p>
-        : access?.state === "inactive" ? <p>No active subscription.</p> : <p>Subscription status is unavailable.</p>}
-      <p className="sr-note">Paid checkout isn’t available yet.</p>
-    </section> : null}
+    <BookNavigation current="Browse"/>
+    <BookOffers search={search} page={pageNumber(booksPage)}/>
     <section className="sr-card" aria-labelledby="browse">
       <h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">
