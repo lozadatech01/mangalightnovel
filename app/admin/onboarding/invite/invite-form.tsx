@@ -24,7 +24,7 @@ export default function InviteForm(){
     <input type="hidden" name="account_type" value="publisher"/>
     <label>Opening message<textarea name="message" value={message} onChange={e=>setMessage(e.target.value)} rows={6} minLength={40} maxLength={3000} required
      placeholder="Introduce your department, explain the proposal, and tell the contact what you would like to discuss."/></label>
-    <p className="sr-note">This starts the private conversation and is included in the email when the custom invitation template is active.</p>
+    <p className="sr-note">Existing customers receive the invitation in their Supplier workspace. New contacts receive an email.</p>
     <SubmitButton label="Send invitation" pendingLabel="Sending invitation..."/>
    </form>
  );
