@@ -6,7 +6,7 @@ import styles from "./workspace-tabs.module.css";
 
 const mainLinks = [
   ["/admin/supply-work","Titles"], ["/admin/relations","Suppliers"],
-  ["/admin/analytics","Reports"], ["/admin/accounts","Accounts"]
+  ["/admin/orders","Orders"], ["/admin/analytics","Reports"], ["/admin/accounts","Accounts"]
 ] as const;
 const supplierViews = [
   ["/admin/relations","Contacts"], ["/admin/onboarding","Applications"],
