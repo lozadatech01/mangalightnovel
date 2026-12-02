@@ -1,7 +1,2 @@
-import BlankWorkspace from "@/app/components/blank-workspace";
-import { requireAdmin } from "@/lib/auth/authorization";
-
-export default async function Layout() {
-  await requireAdmin();
-  return <BlankWorkspace accountType="Department admin" />;
-}
+import {Suspense} from "react";import {requireAdmin} from "@/lib/auth/authorization";import {signOut} from "@/app/actions/auth";import Link from "next/link";import EditorialNav from "./second-editorial-nav";import "./second-editorial.css";
+export default async function Layout({children}:{children:React.ReactNode}){await requireAdmin();return <div className="ink-rev"><header className="ink-rev-header"><Link href="/admin" className="ink-rev-brand">Loxada <i>Ink</i></Link><div className="ink-rev-account"><span>Manga Administrator</span><form action={signOut}><button type="submit">Log out</button></form></div><Suspense fallback={null}><EditorialNav/></Suspense></header><div className="ink-rev-frame"><Suspense fallback={null}><EditorialNav rail/></Suspense><div className="ink-rev-content">{children}</div></div></div>;}
