@@ -1,0 +1,10 @@
+import assert from "node:assert/strict";
+import test from "node:test";
+import { closedMonths, evaluate } from "../lib/insights.ts";
+const months=closedMonths(new Date("2026-11-30T16:00:00Z"));
+const series=(values)=>months.map((month,i)=>({month,value:values[i]}));
+test("Manila month boundary",()=>assert.deepEqual(months,["2026-06-01","2026-07-01","2026-08-01","2026-09-01","2026-10-01","2026-11-01"]));
+test("missing month blocks baseline but not valid latest comparison",()=>{const r=evaluate(series([null,2,3,4,5,6]));assert.equal(r.forecast,null);assert.equal(r.change.delta,1);});
+test("zero and complete series",()=>{const r=evaluate(series([0,0,0,3,6,9]));assert.equal(r.forecast.value,6);assert.equal(r.change.delta,3);assert.ok(r.forecast.mae>0);});
+test("verified zero remains zero",()=>assert.equal(evaluate(series([0,0,0,0,0,0])).forecast.value,0));
+test("gaps and invalid values block prediction",()=>{const rows=series([1,2,3,4,5,6]);rows[1].month="2026-01-01";assert.equal(evaluate(rows).forecast,null);assert.equal(evaluate(series([1,2,3,4,-1,6])).forecast,null);});
