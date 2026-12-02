@@ -2,7 +2,7 @@ import {notFound,redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {requireAdmin} from "@/lib/auth/authorization";
-import {invitationTypes,isSupplier} from "@/lib/portal/config";
+import {isSupplier} from "@/lib/portal/config";
 
 export const isUuid=(v:string)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 export type Relationship={
@@ -32,7 +32,7 @@ export async function requireSupplierIdentity(){
  if(rError)redirect("/login?error=configuration");
  const retainsCustomerAccess=!isSupplier(account.account_type);
  const type=retainsCustomerAccess?relationship?.supplier_type??"":account.account_type;
- if(!isSupplier(type) || (!relationship&&!invitationTypes.includes(type)))redirect("/portal");
+ if(!isSupplier(type))redirect("/portal");
  return {db,user,retainsCustomerAccess,account:{...account,account_type:type},relationship:relationship as Relationship|null};
 }
 export async function getMessages(db:Awaited<ReturnType<typeof createClient>>,id:string,rawPage?:string){
