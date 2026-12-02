@@ -1,4 +1,5 @@
 import Link from "next/link";
+import DigitalRelease from "./digital-release";
 import { qualifySupply, requestSupplyClarification } from "@/app/actions/supply-work";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { accountLabels, departmentId } from "@/lib/portal/config";
@@ -23,6 +24,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
   const staff = await requireAdmin();
   const params = await searchParams;
   const qualification = params.view === "qualification";
+  const releases = params.view === "release";
   const page = integer(params.page, 100000) ?? 1;
   const id = optionalId(params.item);
   const version = integer(params.version, 2147483647);
@@ -37,11 +39,12 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
   return <main className="sr-shell" data-dept={departmentId}>
     <header className="sr-top"><h1>Titles</h1></header>
     <nav className="sp-nav sp-subnav" aria-label="Title intake">
-      <Link href={path} aria-current={!qualification ? "page" : undefined}>Submitted titles</Link>
+      <Link href={path} aria-current={!qualification && !releases ? "page" : undefined}>Submitted titles</Link>
       <Link href={path + "?view=qualification"} aria-current={qualification ? "page" : undefined}>Supply qualification</Link>
+      <Link href={path + "?view=release"} aria-current={releases ? "page" : undefined}>Digital releases</Link>
     </nav>
     {notice ? <p role="status" className="sr-alert">{notice}</p> : null}
-    {!work ? <p className="sr-alert">Supply submissions are temporarily unavailable.</p>
+    {releases ? <DigitalRelease actor={staff.id} result=""/> : !work ? <p className="sr-alert">Supply submissions are temporarily unavailable.</p>
       : qualification ? <section className="sr-card">
         <h2>Supply qualification</h2>
         <p>Review the exact application and the evidence for the supplier’s representation and capacity before recording an intake qualification.</p>
@@ -77,6 +80,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
             <dd className="sp-statement">{field.choices?.[String(work.selected!.fields[field.key])]
               ?? (displayValue(field, work.selected!.fields[field.key]) || "Not provided")}</dd>
           </div>)}</dl>
+          <DigitalRelease actor={staff.id} item={work.selected.id} revision={work.selected.revision} result={inputText(params.release)}/>
           {work.selected.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {work.selected.feedback}</p>
             : work.selected.current ? <form action={requestSupplyClarification} className="sp-form">
               <input type="hidden" name="item" value={work.selected.id} />
@@ -92,7 +96,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
 
         </li>)}</ul> : <p>No supply submissions have been received.</p>}
       </section>}
-    {!id && (page > 1 || (count ?? 0) > 25) ? <nav className="sr-pages" aria-label="Supply review pages">
+    {!releases && !id && (page > 1 || (count ?? 0) > 25) ? <nav className="sr-pages" aria-label="Supply review pages">
       {page > 1 ? <Link href={nav + "&page=" + (page - 1)}>Previous</Link> : null}
       <span>Page {page}</span>
       {(count ?? 0) > 25 ? <Link href={nav + "&page=" + (page + 1)}>Next</Link> : null}
