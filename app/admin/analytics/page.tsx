@@ -49,6 +49,7 @@ export default async function MangaAnalytics({ searchParams }: { searchParams: P
             {item.label}
           </Link>
         ))}
+        <Link href="/admin/finance-release">Finance release</Link>
         <Link href="/admin/analytics/printed-sales">Printed edition sales</Link>
       </nav>
       {entry ? <ReadingQuestions view={view}/> : (

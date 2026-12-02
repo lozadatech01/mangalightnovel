@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Handoffs from "./handoffs";
 import DigitalRelease from "./digital-release";
 import { qualifySupply, requestSupplyClarification } from "@/app/actions/supply-work";
 import { requireAdmin } from "@/lib/auth/authorization";
@@ -41,10 +42,10 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
     <nav className="sp-nav sp-subnav" aria-label="Title intake">
       <Link href={path} aria-current={!qualification && !releases ? "page" : undefined}>Submitted titles</Link>
       <Link href={path + "?view=qualification"} aria-current={qualification ? "page" : undefined}>Supply qualification</Link>
-      <Link href={path + "?view=release"} aria-current={releases ? "page" : undefined}>Digital releases</Link>
+      <Link href={path + "?view=release"} aria-current={releases ? "page" : undefined}>Release approvals</Link>
     </nav>
     {notice ? <p role="status" className="sr-alert">{notice}</p> : null}
-    {releases ? <DigitalRelease actor={staff.id} result=""/> : !work ? <p className="sr-alert">Supply submissions are temporarily unavailable.</p>
+    {releases ? <><Handoffs actor={staff.id}/><DigitalRelease actor={staff.id} result=""/></> : !work ? <p className="sr-alert">Supply submissions are temporarily unavailable.</p>
       : qualification ? <section className="sr-card">
         <h2>Supply qualification</h2>
         <p>Review the exact application and the evidence for the supplier’s representation and capacity before recording an intake qualification.</p>
@@ -80,6 +81,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
             <dd className="sp-statement">{field.choices?.[String(work.selected!.fields[field.key])]
               ?? (displayValue(field, work.selected!.fields[field.key]) || "Not provided")}</dd>
           </div>)}</dl>
+          <Handoffs actor={staff.id} item={work.selected.id} revision={work.selected.revision} notice={inputText(params.handoff)}/>
           <DigitalRelease actor={staff.id} item={work.selected.id} revision={work.selected.revision} result={inputText(params.release)}/>
           {work.selected.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {work.selected.feedback}</p>
             : work.selected.current ? <form action={requestSupplyClarification} className="sp-form">
