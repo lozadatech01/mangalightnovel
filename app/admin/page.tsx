@@ -1,2 +1,2 @@
-import {redirect} from "next/navigation";
-export default function AdminHome(){redirect("/admin/supply-work");}
+// UI reset branch: original implementation is preserved in previous-page.tsx.
+export default function BlankPage() { return null; }
