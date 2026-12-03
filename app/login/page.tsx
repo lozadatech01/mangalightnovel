@@ -16,7 +16,6 @@ return <AuthCard><h1>Sign in</h1><p className="mn-subtitle">Access your reading 
  <label htmlFor="mn-password">Password</label><PasswordField/><Link className="mt-3 inline-block text-sm font-semibold underline underline-offset-4" href="/forgot-password">Forgot password?</Link>
       <SubmitButton className="mn-submit" pendingLabel="Signing in…">Sign in</SubmitButton></form>
  <p><Link className="portal-inline-link" href="/books">Browse books</Link></p>
- <p><Link className="portal-inline-link" href="/register">Create a reader account</Link></p>
- <p><Link className="portal-inline-link" href="/register?role=creator">Become a supplier</Link></p>
+ <p><Link className="portal-inline-link" href="/register">Create account</Link></p>
  </AuthCard>;
 }

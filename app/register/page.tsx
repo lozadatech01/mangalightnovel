@@ -19,7 +19,7 @@ export default async function CreateInkAccount({searchParams}:{searchParams:Prom
   <p className="ink-signup-note">Browse digital and printed editions. Authorized previews are free. Authors and publishers can apply after confirming their email.</p>
   </section>
   <section className="ink-signup-form">
-   <h2>Create your account</h2><p>Start with a few details. You can sign in after completing email verification.</p>
+   <h2>Create account</h2><p>Start with a few details. You can sign in after completing email verification.</p>
    {error&&<p className="ink-message" role="alert">{errors[error]??errors.failed}</p>}
    <form action={register}>
     <label>Account type<select name="account_type" defaultValue={role==="creator" || role==="publisher" ? role : "reader"}>
