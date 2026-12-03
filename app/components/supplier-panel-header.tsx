@@ -4,7 +4,7 @@ import { signOut } from "@/app/actions/auth";
 import { accountLabels, supplierWorkPanelName } from "@/lib/portal/config";
 
 type SupplierPanelHeaderProps = {
-  current: "overview" | "supply" | "application" | "messages" | "statements";
+  current: "overview" | "supply" | "application" | "messages" | "statements" | "payouts";
   displayName: string;
   accountType: string;
   canMessage?: boolean;
@@ -39,6 +39,7 @@ export default function SupplierPanelHeader({
       {workPanel && <Link href="/portal/supply" aria-current={current==="supply"?"page":undefined}>{workPanel}</Link>}
       <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
       <Link href="/portal/statements" aria-current={current==="statements"?"page":undefined}>Statements</Link>
+      <Link href="/portal/payouts" aria-current={current==="payouts"?"page":undefined}>Payouts</Link>
       <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link>
     </nav>
   </>;
