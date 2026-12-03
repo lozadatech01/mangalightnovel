@@ -41,6 +41,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
     <nav className="sp-nav sp-subnav" aria-label="Title intake">
       <Link href={path} aria-current={!qualification && !releases ? "page" : undefined}>Submitted titles</Link>
       <Link href={path + "?view=qualification"} aria-current={qualification ? "page" : undefined}>Supply qualification</Link>
+      <Link href="/admin/contracts">Print procurement</Link>
       <Link href={path + "?view=release"} aria-current={releases ? "page" : undefined}>Digital releases</Link>
     </nav>
     {notice ? <p role="status" className="sr-alert">{notice}</p> : null}

@@ -38,6 +38,8 @@ export default function SupplierPanelHeader({
     <nav className="sp-nav" aria-label="Supplier panel navigation">
       {workPanel && <Link href="/portal/supply" aria-current={current==="supply"?"page":undefined}>{workPanel}</Link>}
       <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
+      <Link href="/portal/print-quotes">Print quotes</Link>
+      <Link href="/portal/contracts">Print contracts</Link>
       <Link href="/portal/statements" aria-current={current==="statements"?"page":undefined}>Statements</Link>
       <Link href="/portal/payouts" aria-current={current==="payouts"?"page":undefined}>Payouts</Link>
       <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link>
