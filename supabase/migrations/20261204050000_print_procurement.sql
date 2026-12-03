@@ -16,9 +16,9 @@ create table commercial_work.print_quote(
 );
 alter table commercial_work.print_quote enable row level security;
 revoke all on commercial_work.print_quote from public,anon,authenticated,service_role;
-create function commercial_work.qualified_title(p_item uuid,p_revision integer) returns boolean language sql stable security invoker set search_path='' as $
+create function commercial_work.qualified_title(p_item uuid,p_revision integer) returns boolean language sql stable security invoker set search_path='' as $$
 select exists(select 1 from supply_work.items i join supply_work.revisions r on r.item_id=i.id and r.revision=i.head join supply_work.qualifications q on q.id=r.qualification_id join public.supplier_applications a on a.id=i.application_id where i.id=p_item and i.head=p_revision and i.supplier_role in ('creator','publisher') and r.state='submitted' and supply_work.active_role(i.owner_id)=i.supplier_role and q.owner_id=i.owner_id and q.application_id=a.id and q.revoked_at is null and q.application_revision=a.updated_at and a.status='verified' and r.fields->>'content_kind' in ('MANGA','LIGHT_NOVEL'))
-$;
+$$;
 
 create table commercial_work.review(request_id uuid not null references commercial_work.request,kind text not null check(kind in ('rights','finance','owner','routine')),actor uuid not null,evidence text not null check(length(btrim(evidence)) between 1 and 300),recorded_at timestamptz not null default statement_timestamp(),primary key(request_id,kind),unique(request_id,actor));
 create table commercial_work.contract(request_id uuid primary key references commercial_work.request,contract_ref text not null unique check(length(btrim(contract_ref)) between 1 and 300),notice_ref text not null check(length(btrim(notice_ref)) between 1 and 300),recorded_by uuid not null,recorded_at timestamptz not null default statement_timestamp());
@@ -40,14 +40,14 @@ declare actor uuid:=auth.uid();begin
 create function commercial_work.allowed(p_actor uuid,p_scope text) returns boolean language sql stable security invoker set search_path='' as $$
 select exists(select 1 from commercial_work.delegation d join public.staff_roles s on s.user_id=d.user_id and s.role='dept_admin' join auth.users u on u.id=d.user_id where d.user_id=p_actor and d.scope=p_scope and u.email_confirmed_at is not null and d.revoked_at is null and d.valid_from<=now() and d.valid_until>now())
 $$;
-create or replace function commercial_work.current_offer(p_item uuid,p_revision integer) returns boolean language sql stable security invoker set search_path='' as $select commercial_work.qualified_title(p_item,p_revision) and exists(select 1 from commercial_work.print_quote q where q.item_id=p_item and q.revision=p_revision and q.valid_until>now())$;
+create or replace function commercial_work.current_offer(p_item uuid,p_revision integer) returns boolean language sql stable security invoker set search_path='' as $$select commercial_work.qualified_title(p_item,p_revision) and exists(select 1 from commercial_work.print_quote q where q.item_id=p_item and q.revision=p_revision and q.valid_until>now())$$;
 create function commercial_work.final_kind(p_id uuid) returns text language sql stable security invoker set search_path='' as $$
 select case when not r.exclusive and r.stage in ('wholesale') and b.ceiling<=5000000 then 'routine' else 'owner' end from commercial_work.request r join commercial_work.budget b on b.id=r.budget_id where r.id=p_id
 $$;
 create function commercial_work.current_reviews(p_id uuid) returns boolean language sql stable security invoker set search_path='' as $$
 select count(*)=3 and bool_and(commercial_work.allowed(v.actor,v.kind)) from commercial_work.review v where v.request_id=p_id and v.kind in ('rights','finance',commercial_work.final_kind(p_id))
 $$;
-create or replace function public.commercial_create(p_id uuid,p_item uuid,p_revision integer,p_stage text,p_budget uuid,p_amount bigint,p_quantity integer,p_exclusive boolean,p_scope text,p_until timestamptz) returns uuid language plpgsql security definer set search_path='' as $
+create or replace function public.commercial_create(p_id uuid,p_item uuid,p_revision integer,p_stage text,p_budget uuid,p_amount bigint,p_quantity integer,p_exclusive boolean,p_scope text,p_until timestamptz) returns uuid language plpgsql security definer set search_path='' as $$
 declare actor_id uuid;i supply_work.items;v commercial_work.print_quote;b commercial_work.budget;begin
  actor_id:=commercial_work.admin();
  if p_id is null or p_stage is distinct from 'wholesale' or p_amount is null or p_amount not between 1 and 100000000000 or p_quantity is null or p_quantity not between 1 and 1000000 or p_exclusive is null or p_until is null or p_until<=now() or p_until>now()+interval '30 days' or length(btrim(coalesce(p_scope,''))) not between 1 and 2000 then raise exception 'Invalid print commitment';end if;
@@ -56,7 +56,7 @@ declare actor_id uuid;i supply_work.items;v commercial_work.print_quote;b commer
  select * into strict b from commercial_work.budget where id=p_budget for share;
  if not commercial_work.current_offer(p_item,p_revision) or i.owner_id=actor_id or b.revoked_at is not null or b.valid_until<p_until or v.valid_until<p_until or b.ceiling<p_amount or p_quantity>v.quantity or p_amount is distinct from v.unit_cost::bigint*p_quantity then raise exception 'Exact current quote and budget required';end if;
  if exists(select 1 from commercial_work.request q where q.item_id=p_item and q.stage=p_stage and commercial_work.cancellation_state(q.id) is distinct from 'cancelled') then raise exception 'Existing commitment requires reviewed cancellation or amendment';end if;
- insert into commercial_work.request(id,item_id,revision,stage,budget_id,amount,quantity,exclusive,scope,requested_by,expires_at) values(p_id,p_item,p_revision,p_stage,p_budget,p_amount,p_quantity,p_exclusive,btrim(p_scope),actor_id,p_until);return p_id;end $;
+ insert into commercial_work.request(id,item_id,revision,stage,budget_id,amount,quantity,exclusive,scope,requested_by,expires_at) values(p_id,p_item,p_revision,p_stage,p_budget,p_amount,p_quantity,p_exclusive,btrim(p_scope),actor_id,p_until);return p_id;end $$;
 create function public.commercial_review(p_id uuid,p_kind text,p_evidence text) returns void language plpgsql security definer set search_path='' as $$
 declare actor uuid; q commercial_work.request; b commercial_work.budget; reserved numeric;begin
  actor:=commercial_work.admin();
@@ -123,8 +123,8 @@ revoke all on function public.commercial_accept(uuid,integer,bigint,text,text) f
 revoke all on function public.commercial_confirm_payment(uuid,bigint,text,text,timestamptz) from public,anon,authenticated,service_role;grant execute on function public.commercial_confirm_payment(uuid,bigint,text,text,timestamptz) to authenticated;
 revoke all on function public.commercial_workspace() from public,anon,authenticated,service_role;grant execute on function public.commercial_workspace() to authenticated;
 
-create or replace function commercial_work.current_offer(p_item uuid,p_revision integer) returns boolean language sql stable security invoker set search_path='' as $select commercial_work.qualified_title(p_item,p_revision) and exists(select 1 from commercial_work.print_quote q where q.item_id=p_item and q.revision=p_revision and q.valid_until>now())$;
-create or replace function public.commercial_create(p_id uuid,p_item uuid,p_revision integer,p_stage text,p_budget uuid,p_amount bigint,p_quantity integer,p_exclusive boolean,p_scope text,p_until timestamptz) returns uuid language plpgsql security definer set search_path='' as $
+create or replace function commercial_work.current_offer(p_item uuid,p_revision integer) returns boolean language sql stable security invoker set search_path='' as $$select commercial_work.qualified_title(p_item,p_revision) and exists(select 1 from commercial_work.print_quote q where q.item_id=p_item and q.revision=p_revision and q.valid_until>now())$$;
+create or replace function public.commercial_create(p_id uuid,p_item uuid,p_revision integer,p_stage text,p_budget uuid,p_amount bigint,p_quantity integer,p_exclusive boolean,p_scope text,p_until timestamptz) returns uuid language plpgsql security definer set search_path='' as $$
 declare actor_id uuid;i supply_work.items;v commercial_work.print_quote;b commercial_work.budget;begin
  actor_id:=commercial_work.admin();
  if p_id is null or p_stage is distinct from 'wholesale' or p_amount is null or p_amount not between 1 and 100000000000 or p_quantity is null or p_quantity not between 1 and 1000000 or p_exclusive is null or p_until is null or p_until<=now() or p_until>now()+interval '30 days' or length(btrim(coalesce(p_scope,''))) not between 1 and 2000 then raise exception 'Invalid print commitment';end if;
@@ -133,7 +133,7 @@ declare actor_id uuid;i supply_work.items;v commercial_work.print_quote;b commer
  select * into strict b from commercial_work.budget where id=p_budget for share;
  if not commercial_work.current_offer(p_item,p_revision) or i.owner_id=actor_id or b.revoked_at is not null or b.valid_until<p_until or v.valid_until<p_until or b.ceiling<p_amount or p_quantity>v.quantity or p_amount is distinct from v.unit_cost::bigint*p_quantity then raise exception 'Exact current quote and budget required';end if;
  if exists(select 1 from commercial_work.request q where q.item_id=p_item and q.stage=p_stage and commercial_work.cancellation_state(q.id) is distinct from 'cancelled') then raise exception 'Existing commitment requires reviewed cancellation or amendment';end if;
- insert into commercial_work.request(id,item_id,revision,stage,budget_id,amount,quantity,exclusive,scope,requested_by,expires_at) values(p_id,p_item,p_revision,p_stage,p_budget,p_amount,p_quantity,p_exclusive,btrim(p_scope),actor_id,p_until);return p_id;end $;
+ insert into commercial_work.request(id,item_id,revision,stage,budget_id,amount,quantity,exclusive,scope,requested_by,expires_at) values(p_id,p_item,p_revision,p_stage,p_budget,p_amount,p_quantity,p_exclusive,btrim(p_scope),actor_id,p_until);return p_id;end $$;
 create or replace function public.commercial_review(p_id uuid,p_kind text,p_evidence text) returns void language plpgsql security definer set search_path='' as $$
 declare actor uuid; q commercial_work.request; b commercial_work.budget; reserved numeric;begin
  actor:=commercial_work.admin();
@@ -391,7 +391,7 @@ create function public.commercial_cancellation_status() returns jsonb language p
 declare viewer uuid;begin viewer:=commercial_work.admin();
 return (select coalesce(jsonb_agg(jsonb_build_object('request_id',c.request_id,'id',c.id,'reason',c.reason,'evidence',c.evidence,'recorded_at',c.recorded_at,'state',coalesce(z.outcome,'pending'),'review_evidence',z.evidence,'reviewed_at',z.recorded_at,'can_review',viewer<>c.requester and commercial_work.allowed(viewer,'finance')) order by c.recorded_at desc),'[]'::jsonb) from commercial_work.cancellation_request c left join commercial_work.cancellation_resolution z on z.cancel_id=c.id);
 end $$;
-create or replace function public.commercial_create(p_id uuid,p_item uuid,p_revision integer,p_stage text,p_budget uuid,p_amount bigint,p_quantity integer,p_exclusive boolean,p_scope text,p_until timestamptz) returns uuid language plpgsql security definer set search_path='' as $
+create or replace function public.commercial_create(p_id uuid,p_item uuid,p_revision integer,p_stage text,p_budget uuid,p_amount bigint,p_quantity integer,p_exclusive boolean,p_scope text,p_until timestamptz) returns uuid language plpgsql security definer set search_path='' as $$
 declare actor_id uuid;i supply_work.items;v commercial_work.print_quote;b commercial_work.budget;begin
  actor_id:=commercial_work.admin();
  if p_id is null or p_stage is distinct from 'wholesale' or p_amount is null or p_amount not between 1 and 100000000000 or p_quantity is null or p_quantity not between 1 and 1000000 or p_exclusive is null or p_until is null or p_until<=now() or p_until>now()+interval '30 days' or length(btrim(coalesce(p_scope,''))) not between 1 and 2000 then raise exception 'Invalid print commitment';end if;
@@ -400,7 +400,7 @@ declare actor_id uuid;i supply_work.items;v commercial_work.print_quote;b commer
  select * into strict b from commercial_work.budget where id=p_budget for share;
  if not commercial_work.current_offer(p_item,p_revision) or i.owner_id=actor_id or b.revoked_at is not null or b.valid_until<p_until or v.valid_until<p_until or b.ceiling<p_amount or p_quantity>v.quantity or p_amount is distinct from v.unit_cost::bigint*p_quantity then raise exception 'Exact current quote and budget required';end if;
  if exists(select 1 from commercial_work.request q where q.item_id=p_item and q.stage=p_stage and commercial_work.cancellation_state(q.id) is distinct from 'cancelled') then raise exception 'Existing commitment requires reviewed cancellation or amendment';end if;
- insert into commercial_work.request(id,item_id,revision,stage,budget_id,amount,quantity,exclusive,scope,requested_by,expires_at) values(p_id,p_item,p_revision,p_stage,p_budget,p_amount,p_quantity,p_exclusive,btrim(p_scope),actor_id,p_until);return p_id;end $;
+ insert into commercial_work.request(id,item_id,revision,stage,budget_id,amount,quantity,exclusive,scope,requested_by,expires_at) values(p_id,p_item,p_revision,p_stage,p_budget,p_amount,p_quantity,p_exclusive,btrim(p_scope),actor_id,p_until);return p_id;end $$;
 create or replace function public.commercial_review(p_id uuid,p_kind text,p_evidence text) returns void language plpgsql security definer set search_path='' as $$
 declare reviewer_id uuid; q commercial_work.request; b commercial_work.budget; reserved numeric;begin
  reviewer_id:=commercial_work.admin();
@@ -418,12 +418,12 @@ declare reviewer_id uuid; q commercial_work.request; b commercial_work.budget; r
  end if;
  insert into commercial_work.review(request_id,kind,actor,evidence) values(p_id,p_kind,reviewer_id,btrim(p_evidence));
 end $$;
-create or replace function owner_finance.packet(p_id uuid) returns jsonb language sql stable security invoker set search_path='' set timezone='UTC' as $
+create or replace function owner_finance.packet(p_id uuid) returns jsonb language sql stable security invoker set search_path='' set timezone='UTC' as $$
 select jsonb_build_object('id',q.id,'item_id',q.item_id,'revision',q.revision,'title',v.title,'offer_digest',owner_finance.digest(jsonb_build_object('title_fields',v.fields,'print_quote',(select to_jsonb(pq) from commercial_work.print_quote pq where pq.item_id=q.item_id and pq.revision=q.revision))),'stage',q.stage,'budget_id',b.id,'budget_label',b.label,'budget_ceiling',b.ceiling,'amount',q.amount,'quantity',q.quantity,'exclusive',q.exclusive,'scope',q.scope,'expires_at',q.expires_at,'requester',owner_finance.email_digest(u.email),'reviews',(select jsonb_agg(jsonb_build_object('kind',x.kind,'reviewer',owner_finance.email_digest(au.email),'evidence',x.evidence,'recorded_at',x.recorded_at) order by x.kind) from commercial_work.review x join auth.users au on au.id=x.actor where x.request_id=q.id and x.kind in ('rights','finance')))
 from commercial_work.request q join commercial_work.budget b on b.id=q.budget_id join supply_work.revisions v on v.item_id=q.item_id and v.revision=q.revision join auth.users u on u.id=q.requested_by join public.staff_roles s on s.user_id=q.requested_by and s.role='dept_admin'
 where q.id=p_id and commercial_work.cancellation_state(p_id) is null and u.email_confirmed_at is not null and u.email is not null and q.expires_at>now() and b.revoked_at is null and b.valid_until>=q.expires_at and commercial_work.final_kind(q.id)='owner' and commercial_work.current_offer(q.item_id,q.revision)
 and (select count(*) from commercial_work.review x join auth.users au on au.id=x.actor where x.request_id=q.id and x.kind in ('rights','finance') and x.actor<>q.requested_by and au.email is not null and commercial_work.allowed(x.actor,x.kind))=2
-$;
+$$;
 create or replace function commercial_work.current_reviews(p_id uuid) returns boolean language sql stable security invoker set search_path='' set timezone='UTC' as $$
 select case when commercial_work.cancellation_state(p_id) is not null then false when commercial_work.final_kind(p_id)='owner' then
  exists(select 1 from owner_finance.decision d join commercial_work.review r on r.request_id=d.request_id and r.kind='owner' and r.actor=d.owner_id where d.request_id=p_id and d.approved and d.valid_until>now() and d.submission_digest=owner_finance.digest(owner_finance.packet(p_id)))
@@ -465,7 +465,7 @@ begin
  insert into owner_finance.receipt(id,command_digest,kind,result) values(k,fp,kind_name,result_name) returning * into prior;
  return jsonb_build_object('id',k,'digest',fp,'result',prior.result,'recorded_at',prior.recorded_at);
 end $$;
-create or replace function public.commercial_workspace() returns jsonb language plpgsql stable security definer set search_path='' as $
+create or replace function public.commercial_workspace() returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare actor uuid:=auth.uid(); staff boolean;begin
  staff:=exists(select 1 from public.staff_roles s join auth.users u on u.id=s.user_id where s.user_id=actor and s.role='dept_admin' and u.email_confirmed_at is not null);
  if not staff and not exists(select 1 from auth.users u where u.id=actor and u.email_confirmed_at is not null and supply_work.active_role(actor) in ('creator','publisher')) then raise insufficient_privilege;end if;
@@ -473,7 +473,7 @@ declare actor uuid:=auth.uid(); staff boolean;begin
  'budgets',case when staff then (select coalesce(jsonb_agg(jsonb_build_object('id',b.id,'label',b.label,'ceiling',b.ceiling,'reserved',(select coalesce(sum(r.amount),0) from commercial_work.request r where r.budget_id=b.id and commercial_work.reserved(r.id)))), '[]'::jsonb) from commercial_work.budget b where b.revoked_at is null and b.valid_until>now()) else '[]'::jsonb end,
  'offers',case when staff then (select coalesce(jsonb_agg(jsonb_build_object('id',i.id,'revision',i.head,'title',v.title,'role',i.supplier_role,'fields',(select to_jsonb(pq) from commercial_work.print_quote pq where pq.item_id=i.id and pq.revision=i.head))), '[]'::jsonb) from supply_work.items i join supply_work.revisions v on v.item_id=i.id and v.revision=i.head where commercial_work.current_offer(i.id,i.head)) else '[]'::jsonb end,
  'cases',(select coalesce(jsonb_agg(jsonb_build_object('id',r.id,'title',v.title,'print_ref',(select pq.edition_ref from commercial_work.print_quote pq where pq.item_id=r.item_id and pq.revision=r.revision),'stage',r.stage,'amount',r.amount,'quantity',r.quantity,'scope',r.scope,'revision',r.revision,'contract_ref',c.contract_ref,'notice_ref',c.notice_ref,'expires_at',r.expires_at,'final_kind',case when staff then commercial_work.final_kind(r.id) end,'mine',r.requested_by=actor,'current_authorization',case when staff then r.expires_at>now() and commercial_work.current_offer(r.item_id,r.revision) and commercial_work.current_reviews(r.id) and exists(select 1 from commercial_work.budget b where b.id=r.budget_id and b.revoked_at is null and b.valid_until>now()) else false end,'my_reviews',case when staff then (select coalesce(jsonb_agg(kind),'[]'::jsonb) from commercial_work.review where request_id=r.id and commercial_work.review.actor=auth.uid()) else '[]'::jsonb end,'reviews',case when staff then (select coalesce(jsonb_agg(kind),'[]'::jsonb) from commercial_work.review where request_id=r.id) else '[]'::jsonb end,'deliveries',(select coalesce(jsonb_agg(jsonb_build_object('id',d.id,'subject',d.subject_ref,'quantity',d.quantity,'reference',d.delivery_ref,'accepted_units',a.accepted_units,'acceptance_ref',a.acceptance_ref,'payable',a.payable,'paid',p.amount,'confirmed_at',p.confirmed_at,'execution_recorded',e.delivery_id is not null,'executed_by_me',case when staff then e.executed_by=auth.uid() else false end,'accepted_by_me',case when staff then a.actor=auth.uid() else false end) order by d.submitted_at),'[]'::jsonb) from commercial_work.delivery d left join commercial_work.acceptance a on a.delivery_id=d.id left join commercial_work.payment p on p.delivery_id=d.id left join commercial_work.payment_execution e on e.delivery_id=d.id where d.request_id=r.id)) order by r.requested_at desc),'[]'::jsonb) from commercial_work.request r join supply_work.items i on i.id=r.item_id join supply_work.revisions v on v.item_id=r.item_id and v.revision=r.revision left join commercial_work.contract c on c.request_id=r.id where staff or (i.owner_id=actor and c.request_id is not null)));
-end $;
+end $$;
 revoke all on all functions in schema commercial_work from public,anon,authenticated,service_role;
 revoke all on all functions in schema owner_finance from public,anon,authenticated,service_role;
 revoke all on function public.commercial_request_cancel(uuid,uuid,text,text),public.commercial_review_cancel(uuid,text,text),public.commercial_cancellation_status() from public,anon,authenticated,service_role;

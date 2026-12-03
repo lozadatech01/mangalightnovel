@@ -9,7 +9,7 @@ when 'commercial_rights' then (select to_jsonb(d) from commercial_work.delegatio
 when 'commercial_finance' then (select to_jsonb(d) from commercial_work.delegation d where d.user_id=p_user and d.scope='finance')
 when 'commercial_routine' then (select to_jsonb(d) from commercial_work.delegation d where d.user_id=p_user and d.scope='routine')
 when 'commercial_acceptance' then (select to_jsonb(d) from commercial_work.delegation d where d.user_id=p_user and d.scope='acceptance')
-when 'commercial_payment' then (select to_jsonb(d) from commercial_work.delegation d where d.user_id=p_user and d.scope='payment') else null end$;
+when 'commercial_payment' then (select to_jsonb(d) from commercial_work.delegation d where d.user_id=p_user and d.scope='payment') else null end$$;
 create or replace function staff_authority.apply_command(p_command jsonb) returns jsonb language plpgsql security invoker set search_path='' set timezone='UTC' as $$
 declare p_id uuid;p_user uuid;p_scope text;p_action text;p_ref text;p_until timestamptz;p_deadline timestamptz;p_assigned timestamptz;prev jsonb;fp text;receipt_row staff_authority.receipt;outcome text;
 begin
