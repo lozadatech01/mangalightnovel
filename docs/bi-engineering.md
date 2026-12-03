@@ -10,7 +10,7 @@ Provide slice/dice/pivot/drill-up/down and exact authorized drill-through where 
 Forecasts: six consecutive verified closed months, compare trailing-three-month baseline to last-month naive baseline on three rolling observations; disclose both MAEs and do not claim predictive accuracy from this small sample. Diagnostic comparison is not causal inference. Prescriptive review is advisory, never a spending approval. No model or invented targets when coverage is missing.
 
 ## Release boundary
-This change is source-only on second. No live database migration or manual Vercel promotion. Existing branch-linked automatic deployments may occur. Run node --test tests/insights.test.mjs with Node supporting TypeScript stripping, existing repo tests, build, SQL migration tests (where applicable), authenticated report and role-boundary checks before claiming full readiness. No fabricated production records.
+Release verified changes from second to production per AGENTS.md; verify database dependencies, exact deployment commit and canonical domain. Report incomplete live checks. Run node --test tests/insights.test.mjs with Node supporting TypeScript stripping, existing repo tests, build, SQL migration tests (where applicable), authenticated report and role-boundary checks before claiming full readiness. No fabricated production records.
 
 ## System-specific implementation
 Manga: editorial workspace; reading starts at closed Manila month with independently recorded coverage cutoff, existing title/chapters and reader cube; printed sales from delivered editions, credits on effective date. V2 digital volumes individually sold, default 80/20 net split, no advertising. Financial forecasting requires reconciled finance sources. Do not restore obsolete Ad Settlements.
