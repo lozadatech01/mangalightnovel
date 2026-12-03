@@ -22,10 +22,10 @@ Verify with `node --test tests/account-cube.test.mjs` and compare linked counts 
 
 [Project-wide BI and data design](https://github.com/hilocarloarmenion03/admin/tree/main/loxadawide)
 
-## Reading and advertising reports
+## Reading and book sales reports
 
 Under **Account Access → Account Analysis**, choose **View reader accounts** to explore real reader registrations and current access status. Slice by date or status, combine those filters to dice, drill through year, quarter, and month, and pivot registration period and status. Linked counts open the matching reader accounts.
 
-The separate **Analytics** panel has **Title Engagement** and **Ad Settlements** tabs. In Title Engagement, drill Publisher → Title → Chapter and Year → Quarter → Month independently. Slice by Manila start date, dice by combining date, publisher and content type, and pivot the same results. Choose starts, completions, distinct readers or completion rate. The cube distinguishes covered zero from unavailable dates. Ad Settlements waits for reconciled ad statements and approved creator allocations. [V1.0 Title Engagement and Ad Settlements definitions](https://github.com/hilocarloarmenion03/loxadaentertainmentscompany/blob/main/knowledge/specification/v1.0.md#L34168)
+The separate **Analytics** panel has **Title Engagement** and **Printed edition sales** reports. Advertising was removed under V2. In Title Engagement, drill Publisher → Title → Chapter and Year → Quarter → Month independently. Slice by Manila start date, dice by combining date, publisher and content type, and pivot the same results. Choose starts, completions, distinct readers or completion rate. The cube distinguishes covered zero from unavailable dates. Digital volumes are sold individually under the V2 decision; use reconciled sales facts only.
 
 See [the Title Engagement data contract](title-engagement.md) for the operational sources, retention and verification rules.
