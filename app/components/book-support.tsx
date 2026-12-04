@@ -66,7 +66,7 @@ export default async function BookSupport({staff,query}:{staff:boolean;query:Que
  const response=staff?await db.rpc("book_support_workspace",{p_view:view,p_page:page}):await db.rpc("book_my_support",{p_order:order||null,p_page:page});
  const data=response.error?null:response.data,rows:(Request|Payment)[]=Array.isArray(data?.rows)?data.rows:[],receipt:Receipt|null=data?.order??null;
  const href=(p:number)=> (staff?staffPath:readerPath)+"?"+new URLSearchParams({page:String(p),...(staff?{view}:order?{order}:{})});
- return <main className={staff?"sr-shell":"sr-shell press-library"}><h1>{staff?"Purchase support":"My purchase support"}</h1>{staff?<p><Link href="/admin/orders">Print orders</Link></p>:<><BookNavigation current="Orders"/><p><Link href="/portal/orders">Back to orders</Link>{order&&<> · <Link href={readerPath}>All support requests</Link></>}</p></>}
+ return <main className={staff?"sr-shell":"sr-shell press-library"}><h1>{staff?"Purchase support":"My purchase support"}</h1>{staff?<p><Link href="/admin/orders">Print orders</Link> · <Link href="/admin/access-remedies">Digital access remedies</Link></p>:<><BookNavigation current="Orders"/><p><Link href="/portal/orders">Back to orders</Link>{order&&<> · <Link href={readerPath}>All support requests</Link></>}</p></>}
  {query.result&&<p role={query.result==="saved"?"status":"alert"}>{query.result==="saved"?"Saved.":"Unable to save. Check the current request and try again."}</p>}
  {!data?<p role="alert">Support records unavailable.</p>:<>
  {staff&&<nav className="settlement-filters" aria-label="Support views">{(Object.keys(views) as View[]).map(v=><Link key={v} href={staffPath+"?view="+v} aria-current={v===view?"page":undefined}>{views[v]} · {data.summary?.[v]??"—"}</Link>)}</nav>}
