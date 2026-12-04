@@ -40,6 +40,7 @@ export default function SupplierPanelHeader({
       <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
       <Link href="/portal/print-quotes">Print quotes</Link>
       <Link href="/portal/contracts">Print contracts</Link>
+      <Link href="/portal/settlements">Print settlements</Link>
       <Link href="/portal/statements" aria-current={current==="statements"?"page":undefined}>Statements</Link>
       <Link href="/portal/payouts" aria-current={current==="payouts"?"page":undefined}>Payouts</Link>
       <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link>
