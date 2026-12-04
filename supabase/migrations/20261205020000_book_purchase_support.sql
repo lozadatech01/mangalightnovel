@@ -186,3 +186,28 @@ begin
 end $$;
 revoke all on function public.book_request_support(uuid,text,text),public.book_reply_support(uuid,text),public.book_close_support(uuid,text),public.book_my_support(uuid,integer),public.book_propose_duplicate_refund(uuid,uuid,text,text,text),public.book_review_duplicate_refund(uuid,boolean,text),public.book_support_workspace(text,integer) from public,anon,authenticated,service_role;
 grant execute on function public.book_request_support(uuid,text,text),public.book_reply_support(uuid,text),public.book_close_support(uuid,text),public.book_my_support(uuid,integer),public.book_propose_duplicate_refund(uuid,uuid,text,text,text),public.book_review_duplicate_refund(uuid,boolean,text),public.book_support_workspace(text,integer) to authenticated;
+
+-- Compare external confirmation against actual wall time, not transaction start.
+CREATE OR REPLACE FUNCTION book_sales.check_adjustment()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO ''
+AS $function$
+declare o book_sales.orders; p book_sales.payments;
+begin
+ select * into strict o from book_sales.orders where order_id=new.order_id for update;
+ if tg_table_name='sale_credits' then
+  if new.effective_at>now() or new.item_net_centavos+(select coalesce(sum(item_net_centavos),0) from book_sales.sale_credits where order_id=o.order_id)>
+    (select coalesce(sum(item_net_centavos),0) from book_sales.earned_lines where order_id=o.order_id and earned_at<=new.effective_at)
+    then raise exception 'Credit exceeds eligible sales';end if;
+ else
+  select * into strict p from book_sales.payments where order_id=o.order_id and provider=new.provider and charge=new.charge;
+  if new.confirmed_at not between p.confirmed_at and clock_timestamp() or new.amount_centavos+(select coalesce(sum(amount_centavos),0) from book_sales.refunds where provider=new.provider and charge=new.charge)>p.amount then raise exception 'Invalid refund evidence';end if;
+  if new.amount_centavos+(select coalesce(sum(amount_centavos),0) from book_sales.refunds where provider=new.provider and charge=new.charge)=p.amount then
+    if p.outcome='fulfilled' then update book_sales.orders set access_revoked_at=new.confirmed_at,status='refunded' where order_id=new.order_id;
+    elsif o.status='refund_due' and p.outcome='refund_due' then update book_sales.orders set status='refunded' where order_id=new.order_id;
+    end if;
+  end if;
+ end if;
+ return new;
+end $function$;
