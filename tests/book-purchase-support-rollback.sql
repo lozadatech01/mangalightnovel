@@ -1,6 +1,6 @@
 begin;
 do $test$
-declare reader_id uuid:=gen_random_uuid(); other_id uuid:=gen_random_uuid(); maker uuid:=gen_random_uuid(); reviewer uuid:=gen_random_uuid(); vol uuid:=gen_random_uuid(); ed uuid:=gen_random_uuid(); ord uuid:=gen_random_uuid(); req uuid; proposal uuid:=gen_random_uuid(); receipt uuid:=gen_random_uuid(); k text:='rollback-'||gen_random_uuid()::text; t timestamptz:=now()-interval '1 hour'; confirmed timestamptz; result jsonb;
+declare reader_id uuid:=gen_random_uuid(); other_id uuid:=gen_random_uuid(); maker uuid:=gen_random_uuid(); reviewer uuid:=gen_random_uuid(); vol uuid:=gen_random_uuid(); ed uuid:=gen_random_uuid(); ord uuid:=gen_random_uuid(); pending_order uuid:=gen_random_uuid(); missing_payment uuid; req uuid; proposal uuid:=gen_random_uuid(); receipt uuid:=gen_random_uuid(); k text:='rollback-'||gen_random_uuid()::text; t timestamptz:=now()-interval '1 hour'; confirmed timestamptz; result jsonb;
 begin
  insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data) values(reader_id,k||'r@example.invalid',now(),'{}','{}'),(other_id,k||'o@example.invalid',now(),'{}','{}'),(maker,k||'m@example.invalid',now(),'{}','{}'),(reviewer,k||'f@example.invalid',now(),'{}','{}');
  insert into public.portal_accounts(user_id,account_type,display_name,status) values(reader_id,'reader','Rollback reader','active'),(other_id,'reader','Rollback other','active') on conflict(user_id) do update set account_type='reader',status='active';
@@ -10,7 +10,10 @@ begin
  insert into book_sales.editions(edition_id,volume_id,format,offer_revision,supplier_key,item_net,unit_tax,shipping,terms_ref,rights_ref,holder_bps,sale_from,sale_until,continued_access) values(ed,vol,'digital',1,k,1000,0,0,k,k,8000,t,now()+interval '1 day',true);
  insert into book_sales.orders(order_id,reader_id,edition_id,offer_revision,qty,item_net,unit_tax,shipping,holder_bps,terms_ref,rights_ref,supplier_key,status,created_at,expires_at,unlocked_at) values(ord,reader_id,ed,1,1,1000,0,0,8000,k,k,k,'unlocked',t,t+interval '15 minutes',t);
  insert into book_sales.payments(provider,charge,order_id,amount,currency,confirmed_at,evidence,outcome) values('rollback',k,ord,1000,'PHP',t,k,'fulfilled'),('rollback',k||'extra',ord,1000,'PHP',t+interval '1 minute',k,'refund_due');
+ insert into book_sales.orders(order_id,reader_id,edition_id,offer_revision,qty,item_net,unit_tax,shipping,holder_bps,terms_ref,rights_ref,supplier_key,status,created_at,expires_at) values(pending_order,reader_id,ed,1,1,1000,0,0,8000,k,k,k,'pending',now(),now()+interval '15 minutes');
  perform set_config('request.jwt.claim.sub',reader_id::text,true);
+ missing_payment:=public.book_request_support(pending_order,'payment','Payment has not appeared');
+ if missing_payment is null or exists(select 1 from book_sales.payments where order_id=pending_order) or (select unlocked_at from book_sales.orders where order_id=pending_order) is not null then raise exception 'Missing payment request granted access';end if;
  req:=public.book_request_support(ord,'digital_access','Page unavailable');
  if public.book_request_support(ord,'digital_access','Page unavailable')<>req then raise exception 'Request replay duplicated';end if;
  begin perform public.book_close_support(req,'reader_confirmed');raise exception 'TEST FAIL premature closure';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
