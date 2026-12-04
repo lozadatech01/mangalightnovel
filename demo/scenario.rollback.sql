@@ -90,5 +90,37 @@ begin
  (relation_id,maker,'admin','[DEMO] Received. We will review the submitted evidence and confirm the next step.',clock_timestamp()-interval '1 minute');
  if (select count(*) from public.supplier_messages where relationship_id=relation_id)<>3 then raise exception 'Demo thread is not linked';end if;
  if not exists(select 1 from public.supplier_relationships where id=relation_id and user_id=supplier and last_sender_kind='admin' and last_message_at is not null) then raise exception 'Demo inbox metadata missing';end if;
+ -- History uses actual source records; no precomputed dashboard values.
+ declare base_month date:=(date_trunc('month',now() at time zone 'Asia/Manila')::date-interval '6 months')::date; month_key date; closed_day date; start_at timestamptz; until_at timestamptz; previous_end timestamptz[]:=array_fill(null::timestamptz,array[15]); people uuid[]:=array[]::uuid[]; person uuid; j integer; i integer; ref text; packet jsonb; hist_order uuid; hist_quote uuid; hist_line uuid; hist_alloc uuid; hist_period uuid; hist_vol uuid; hist_edition uuid; 
+ begin
+ for j in 1..15 loop
+  person:=gen_random_uuid();
+  if current_setting('loxada.demo.persist',true)='on' then
+   select id into strict person from auth.users where email='demo-manga-history-'||lpad(j::text,2,'0')||'@example.invalid' and email_confirmed_at is not null and raw_app_meta_data->>'loxada_demo'='true';
+  else
+   insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data) values(person,k||'-history-'||j||'@example.invalid',now(),'{}','{}');
+  end if;
+  insert into public.portal_accounts(user_id,account_type,display_name,status) values(person,'reader','[DEMO] Harbor customer '||lpad(j::text,2,'0'),'active') on conflict(user_id) do update set account_type='reader',display_name=excluded.display_name,status='active';
+  people:=array_append(people,person);
+ end loop;
+ for i in 0..5 loop
+  month_key:=(base_month+make_interval(months=>i))::date;
+  start_at:=(month_key+interval '1 day') at time zone 'Asia/Manila';
+  hist_vol:=gen_random_uuid();hist_edition:=gen_random_uuid();
+  insert into book_sales.volumes(volume_id,work_id,volume_number,title) values(hist_vol,k,i+2,'[DEMO] Harbor Tales — Volume '||(i+2));
+  insert into book_sales.editions(edition_id,volume_id,format,offer_revision,supplier_key,item_net,unit_tax,shipping,terms_ref,rights_ref,holder_bps,sale_from,sale_until,continued_access) values(hist_edition,hist_vol,'digital',1,supplier::text,1000,0,0,k,k,8000,start_at-interval '1 day',now()+interval '90 days',true);
+  for j in 1..10+i loop
+   person:=people[j];ref:=k||'-history-'||i||'-'||j;hist_order:=gen_random_uuid();
+   insert into book_sales.orders(order_id,reader_id,edition_id,offer_revision,qty,item_net,unit_tax,shipping,holder_bps,terms_ref,rights_ref,supplier_key,status,created_at,expires_at,unlocked_at) values(hist_order,person,hist_edition,1,1,1000,0,0,8000,k,k,supplier::text,'unlocked',start_at,start_at+interval '15 minutes',start_at+interval '1 minute');
+   insert into book_sales.payments(provider,charge,order_id,amount,currency,confirmed_at,evidence,outcome) values('demo',ref,hist_order,1000,'PHP',start_at+interval '1 minute',ref,'fulfilled');
+  end loop;
+  for closed_day in select x::date from generate_series(month_key::timestamp,(month_key+interval '1 month'-interval '1 day')::timestamp,interval '1 day') x loop
+   perform manga_analytics.close_commercial_day(closed_day,manga_analytics.commercial_digest(closed_day),'DEMO reconciliation: '||k);
+  end loop;
+  packet:=department_transport.finance_month_candidate(month_key,1,statement_timestamp());
+  if packet is null or packet->>'coverage'<>'released' then raise exception 'Demo month % did not release: %',month_key,packet;end if;
+  if not exists(select 1 from jsonb_array_elements(packet->'rows') x where x->>'volume_id'=hist_vol::text and (x->>'units_delivered')::integer=10+i and (x->>'earned_sales_centavos')::bigint=(10+i)*1000) then raise exception 'Book source reconciliation mismatch %',packet;end if;
+ end loop;
+ end;
 end $test$;
 rollback;
