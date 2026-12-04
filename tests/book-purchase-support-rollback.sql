@@ -5,7 +5,7 @@ begin
  insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data) values(reader_id,k||'r@example.invalid',now(),'{}','{}'),(other_id,k||'o@example.invalid',now(),'{}','{}'),(maker,k||'m@example.invalid',now(),'{}','{}'),(reviewer,k||'f@example.invalid',now(),'{}','{}');
  insert into public.portal_accounts(user_id,account_type,display_name,status) values(reader_id,'reader','Rollback reader','active'),(other_id,'reader','Rollback other','active') on conflict(user_id) do update set account_type='reader',status='active';
  insert into public.staff_roles(user_id,role) values(maker,'dept_admin'),(reviewer,'dept_admin');
- insert into manga_analytics.dim_work(work_id,title,content_kind) values(k,'Rollback title','manga');
+ insert into manga_analytics.dim_work(work_id,title,content_kind) values(k,'Rollback title','MANGA');
  insert into book_sales.volumes(volume_id,work_id,volume_number,title) values(vol,k,1,'Rollback volume');
  insert into book_sales.editions(edition_id,volume_id,format,offer_revision,supplier_key,item_net,unit_tax,shipping,terms_ref,rights_ref,holder_bps,sale_from,sale_until,continued_access) values(ed,vol,'digital',1,k,1000,0,0,k,k,8000,t,now()+interval '1 day',true);
  insert into book_sales.orders(order_id,reader_id,edition_id,offer_revision,qty,item_net,unit_tax,shipping,holder_bps,terms_ref,rights_ref,supplier_key,status,created_at,expires_at,unlocked_at) values(ord,reader_id,ed,1,1,1000,0,0,8000,k,k,k,'unlocked',t,t+interval '15 minutes',t);
