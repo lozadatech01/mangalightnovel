@@ -49,7 +49,7 @@ begin
  if p_kind is null or p_kind not in ('digital_access','payment','delivery','return') or p_detail is null or length(btrim(p_detail)) not between 1 and 500 then raise exception 'Invalid request';end if;
  select * into strict o from book_sales.orders where order_id=p_order and reader_id=actor for update;
  select e.format into strict fmt from book_sales.editions e where e.edition_id=o.edition_id;
- if not exists(select 1 from book_sales.payments p where p.order_id=o.order_id) or (p_kind='digital_access' and (fmt<>'digital' or o.unlocked_at is null or o.access_revoked_at is not null)) or (p_kind in ('delivery','return') and (fmt<>'print' or o.status not in ('paid','dispatched','delivered','refunded'))) then raise exception 'Request does not match purchase';end if;
+ if (p_kind<>'payment' and not exists(select 1 from book_sales.payments p where p.order_id=o.order_id)) or (p_kind='digital_access' and (fmt<>'digital' or o.unlocked_at is null or o.access_revoked_at is not null)) or (p_kind in ('delivery','return') and (fmt<>'print' or o.status not in ('paid','dispatched','delivered','refunded'))) then raise exception 'Request does not match purchase';end if;
  insert into book_sales.support_request(order_id,kind,detail) values(o.order_id,p_kind,btrim(p_detail)) on conflict(order_id,kind) where closed_at is null do nothing returning id into saved;
  if saved is null then select id into strict saved from book_sales.support_request where order_id=o.order_id and kind=p_kind and closed_at is null and detail=btrim(p_detail);end if;
  return saved;
