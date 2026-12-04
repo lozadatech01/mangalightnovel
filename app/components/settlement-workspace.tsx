@@ -48,7 +48,7 @@ export default async function Settlement({staff,params}:{staff:boolean;params:Pa
  const w:Data|null=!error&&data?.staff===staff&&data.summary&&Array.isArray(data.rows)?data:null;
  const summary=w?.summary,rows=w?.rows.slice(0,25)??[];
  return <main className="commercial settlement"><nav><Link href={staff?"/admin/contracts":"/portal/contracts"}>Contracts</Link> / Settlements</nav>
- <header><h1>{staff?"Print settlements":"My print settlements"}</h1><p>Accepted print delivery invoices and payment status.</p><p><Link href={staff?"/admin/payouts":"/portal/payouts"}>Digital payouts</Link></p></header>
+ <header><h1>{staff?"Print settlements":"My print settlements"}</h1><p>Accepted print delivery invoices and payment status.</p>{!staff&&<p><Link href="/portal/payouts">Digital payouts</Link></p>}</header>
  {staff&&params.result&&<p role={params.result==="error"?"alert":"status"}>{params.result==="saved"?"Settlement evidence recorded.":"Unable to save. Review current authority and evidence."}</p>}
  {delivery&&<p><Link href={href("all",1,null)}>Show all settlements</Link> · Selected delivery</p>}
  {!w||!summary?<p role="alert">Settlement records unavailable.</p>:<>
