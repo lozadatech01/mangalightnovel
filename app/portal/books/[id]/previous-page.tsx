@@ -3,7 +3,7 @@ import Link from "next/link";
 import {notFound,redirect} from "next/navigation";
 import {requirePortal} from "@/lib/auth/authorization";
 import {createAdminClient} from "@/lib/supabase/admin";
-import {payMongoCheckoutReady} from "@/lib/payments/paymongo";
+import {checkoutReady} from "@/lib/payments/checkout";
 import PurchaseForm from "./form";
 import type {BookOffer} from "@/lib/books/model";
 export default async function Edition({params}:{params:Promise<{id:string}>}){
@@ -16,5 +16,5 @@ export default async function Edition({params}:{params:Promise<{id:string}>}){
  return <main className="sr-shell press-library"><Link className="sr-link" href="/portal">← Browse</Link><header className="sr-top"><div><h1>{e.title}</h1><p>Volume {e.volume_number} · {e.format==="print"?"Printed book":"Digital edition"}</p></div></header>
  <section className="sr-card"><h2>{e.format==="print"?"Order a printed copy":"Buy the digital volume"}</h2>
  <p>{e.format==="print"?"Available copies are held for 15 minutes during payment.":"Pay once to read this edition in your library."}</p>
- <PurchaseForm offer={e} order={randomUUID()} ready={payMongoCheckoutReady()}/></section></main>;
+ <PurchaseForm offer={e} order={randomUUID()} ready={checkoutReady()}/></section></main>;
 }
