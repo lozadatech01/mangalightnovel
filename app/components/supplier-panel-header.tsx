@@ -1,3 +1,4 @@
+import {LocalPortalChrome} from "@/app/components/portal-chrome";
 import WorkspaceSwitch from "./workspace-switch";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import Link from "@/app/components/workspace-link";
@@ -32,11 +33,11 @@ export default function SupplierPanelHeader({
         <p>{displayName} · {accountLabels[accountType] ?? "Supplier"}</p>
         {description ? <p>{description}</p> : null}
       </div>
-      <div><WorkspaceSwitch from="supplier"/><form action={signOut}>
+      <LocalPortalChrome><div><WorkspaceSwitch from="supplier"/><form action={signOut}>
         <SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton>
-      </form></div>
+      </form></div></LocalPortalChrome>
     </header>
-    <nav className="sp-nav editorial-supplier-nav" aria-label="Supplier panel navigation">
+    <LocalPortalChrome><nav className="sp-nav editorial-supplier-nav" aria-label="Supplier panel navigation">
       <Link href="/portal/supplier/overview" aria-current={current==="overview"?"page":undefined}>Overview</Link>
       {workPanel && <Link href="/portal/supply" aria-current={current==="supply"?"page":undefined}>{workPanel}</Link>}
       <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
@@ -46,6 +47,6 @@ export default function SupplierPanelHeader({
       <Link href="/portal/statements" aria-current={current==="statements"?"page":undefined}>Statements</Link>
       <Link href="/portal/payouts" aria-current={current==="payouts"?"page":undefined}>Payouts</Link>
       <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link></div></details>
-    </nav>
+    </nav></LocalPortalChrome>
   </>;
 }
