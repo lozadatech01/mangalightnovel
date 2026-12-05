@@ -1,5 +1,5 @@
 "use client";
-import Link from "next/link";
+import Link from "@/app/components/workspace-link";
 import {usePathname,useSearchParams} from "next/navigation";
 const groups=[
  {label:"Overview",href:"/admin",items:[["/admin","Publishing overview"]]},
