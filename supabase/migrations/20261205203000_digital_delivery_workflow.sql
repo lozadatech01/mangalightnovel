@@ -22,11 +22,12 @@ create table book_sales.digital_delivery_plan(
  qualification_id uuid not null references supply_work.qualifications,
  opened_by uuid not null references auth.users, permission_ref text not null check(length(btrim(permission_ref)) between 1 and 300),
  expires_at timestamptz not null, opened_at timestamptz not null default statement_timestamp(),
+ revoked_at timestamptz, revoked_by uuid references auth.users,
  approval_id uuid unique references book_sales.release_approvals,
  reviewed_by uuid references auth.users, reviewed_at timestamptz,
  primary key(item_id,revision), foreign key(item_id,revision) references supply_work.revisions,
  check((approval_id is null)=(reviewed_by is null) and (approval_id is null)=(reviewed_at is null)),
- check(expires_at>opened_at)
+ check(expires_at>opened_at),check((revoked_at is null)=(revoked_by is null))
 );
 alter table book_sales.digital_delivery_plan enable row level security;
 revoke all on book_sales.digital_delivery_plan from public,anon,authenticated,service_role;
@@ -46,10 +47,11 @@ create function book_sales.digital_lock_source(p_item uuid,p_revision integer) r
 language plpgsql security invoker set search_path='' as $$
 declare src supply_work.items; qid uuid;
 begin
- select * into strict src from supply_work.items where id=p_item for update;
+ select * into strict src from supply_work.items where id=p_item;
  perform 1 from public.portal_accounts where user_id=src.owner_id for share;
  perform 1 from public.supplier_applications where id=src.application_id for share;
  perform 1 from public.supplier_relationships where user_id=src.owner_id for share;
+ perform 1 from supply_work.items where id=p_item for update;
  qid:=book_sales.digital_current_qualification(p_item,p_revision);
  if qid is null then raise exception 'Current verified qualification required';end if;
  perform 1 from supply_work.qualifications where id=qid and revoked_at is null for share;
@@ -90,7 +92,7 @@ begin
  if not exists(select 1 from manga_analytics.dim_work where work_id=w and title=v.title and content_kind=v.fields->>'content_kind') then raise exception 'Exact work mapping required';end if;
  perform pg_advisory_xact_lock(hashtextextended(w||'/'||p_volume,76121));
  if exists(select 1 from book_sales.volumes b join book_sales.editions e using(volume_id) where b.work_id=w and b.volume_number=p_volume and e.format='digital')
- or exists(select 1 from book_sales.digital_delivery_plan where work_id=w and volume_number=p_volume and expires_at>now())
+ or exists(select 1 from book_sales.digital_delivery_plan where work_id=w and volume_number=p_volume and expires_at>now() and revoked_at is null)
  then raise exception 'Volume already has a digital edition or active plan';end if;
  ed:='digital/'||p_item||'/'||p_revision;
  insert into manga_analytics.dim_edition(edition_id,work_id,language_code,format_code) values(ed,w,lang,fmt);
@@ -125,12 +127,13 @@ begin
  is_rights:=commercial_work.allowed(actor,'rights');is_finance:=commercial_work.allowed(actor,'finance');
  select * into p from book_sales.digital_delivery_plan where item_id=p_item and revision=p_revision;
  m:=book_sales.digital_manifest(p_item,p_revision);
- ready:=p.item_id is not null and p.expires_at>now() and qid is not null and qid=p.qualification_id and jsonb_array_length(m)>0
+ ready:=p.item_id is not null and p.revoked_at is null and p.expires_at>now() and qid is not null and qid=p.qualification_id and jsonb_array_length(m)>0
  and not exists(select 1 from jsonb_array_elements(m) x where x->>'valid' is distinct from 'true');
  return jsonb_build_object('qualified',qid is not null,'can_open',is_rights and qid is not null and p.item_id is null
  and not exists(select 1 from supply_work.chapter_deliveries where item_id=p_item and revision=p_revision),
  'plan',case when p.item_id is not null then jsonb_build_object('work',p.work_id,'volume',p.volume_number,'expires',p.expires_at,
- 'approval',p.approval_id,'permission',p.permission_ref,'reviewed_at',p.reviewed_at) end,
+ 'approval',p.approval_id,'permission',p.permission_ref,'reviewed_at',p.reviewed_at,'revoked_at',p.revoked_at) end,
+ 'can_revoke',is_rights and p.item_id is not null and p.revoked_at is null and not exists(select 1 from book_sales.release_approvals a where a.id=p.approval_id and a.edition_id is not null),
  'chapters',m,'manifest_digest',encode(sha256(convert_to(m::text,'UTF8')),'hex'),'ready',coalesce(ready,false),
  'can_review',coalesce(ready,false) and p.approval_id is null and is_rights and is_finance,
  'publishers',case when is_rights and is_finance then coalesce((select jsonb_agg(jsonb_build_object('id',a.user_id,'label',a.email) order by a.email)
@@ -150,7 +153,7 @@ begin
  qid:=book_sales.digital_lock_source(p_item,p_revision);
  select * into strict p from book_sales.digital_delivery_plan where item_id=p_item and revision=p_revision for update;
  select * into strict v from supply_work.revisions where item_id=p_item and revision=p_revision;
- if p.approval_id is not null or p.expires_at<=now() or p.qualification_id is distinct from qid
+ if p.approval_id is not null or p.revoked_at is not null or p.expires_at<=now() or p.qualification_id is distinct from qid
  or p_net is null or p_net not between 1 and 100000000 or p_tax is null or p_tax not between 0 and 100000000
  or p_from is null or p_until is null or p_until<=greatest(now(),p_from) or p_until>now()+interval '366 days'
  or exists(select 1 from unnest(array[p_rights,p_terms,p_editorial,p_finance,p_publication]) r where length(btrim(coalesce(r,''))) not between 1 and 300)
@@ -184,7 +187,7 @@ begin
   select * into p from book_sales.digital_delivery_plan where approval_id=old.id;
   if found then
    perform 1 from commercial_work.delegation where user_id=p.reviewed_by and scope in ('rights','finance') order by scope for share;
-   if p.reviewed_by=old.publisher_id or p.expires_at<=now()
+   if p.reviewed_by=old.publisher_id or p.revoked_at is not null or p.expires_at<=now()
    or not commercial_work.allowed(p.reviewed_by,'rights') or not commercial_work.allowed(p.reviewed_by,'finance')
    or book_sales.digital_lock_source(p.item_id,p.revision) is distinct from p.qualification_id
    then raise exception 'Independent digital approval no longer current';end if;
@@ -204,3 +207,47 @@ revoke all on function public.book_open_digital_delivery(uuid,integer,integer,te
 grant execute on function public.book_open_digital_delivery(uuid,integer,integer,text,integer[],text,timestamptz),
  public.book_digital_workflow(uuid,integer),
  public.book_review_digital_delivery(uuid,integer,uuid,text,integer,integer,text,text,text,text,text,timestamptz,timestamptz) to authenticated;
+
+-- Preserve historical evidence; a revoked or expired delivery requires a new submission revision.
+create function public.book_revoke_digital_delivery(p_item uuid,p_revision integer) returns void
+language plpgsql security definer set search_path='' as $$
+declare actor uuid; p book_sales.digital_delivery_plan; approval book_sales.release_approvals;
+begin
+ actor:=commercial_work.admin();
+ perform 1 from commercial_work.delegation where user_id=actor and scope='rights' for share;
+ if not commercial_work.allowed(actor,'rights') then raise insufficient_privilege;end if;
+ -- Lock an existing approval before the plan, matching the publication writer.
+ select * into strict p from book_sales.digital_delivery_plan where item_id=p_item and revision=p_revision;
+ if p.approval_id is not null then
+  select * into strict approval from book_sales.release_approvals where id=p.approval_id for update;
+  if approval.edition_id is not null then raise exception 'Published edition requires existing rights remedy';end if;
+ end if;
+ perform 1 from supply_work.items where id=p_item for update;
+ select * into strict p from book_sales.digital_delivery_plan where item_id=p_item and revision=p_revision for update;
+ if p.revoked_at is not null then return;end if;
+ if p.approval_id is distinct from approval.id then raise exception 'Approval changed; refresh';end if;
+ update book_sales.digital_delivery_plan set revoked_at=statement_timestamp(),revoked_by=actor where item_id=p_item and revision=p_revision;
+ update supply_work.chapter_deliveries set revoked_at=statement_timestamp()
+ where item_id=p_item and revision=p_revision and listing_id is null and revoked_at is null;
+ update book_sales.release_approvals set revoked_at=statement_timestamp() where id=p.approval_id and edition_id is null and revoked_at is null;
+end $$;
+revoke all on function public.book_revoke_digital_delivery(uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.book_revoke_digital_delivery(uuid,integer) to authenticated;
+
+-- The existing service-only upload API keeps its original owner/role/expiry checks.
+-- New plans also require the same currently verified qualification and nonrevoked plan.
+create or replace function public.supplier_chapter_deliveries(p_actor uuid,p_item uuid)
+returns table(id uuid, unit_position integer, kind text, page_count integer, received integer[])
+language sql stable security definer set search_path='' as $$
+ select d.id,r.unit_position,r.content_kind,d.page_count,array(select a.page_no from supply_work.chapter_assets a where a.delivery_id=d.id order by a.page_no)
+ from supply_work.chapter_deliveries d join supply_work.items i on i.id=d.item_id and i.head=d.revision
+ join supply_work.revisions v on v.item_id=i.id and v.revision=i.head and v.state='submitted'
+ join manga_analytics.dim_reading_unit_release r on r.release_version_id=d.release_version_id
+ left join book_sales.digital_delivery_plan p on p.item_id=d.item_id and p.revision=d.revision
+ where i.owner_id=p_actor and i.supplier_role=supply_work.active_role(p_actor) and i.id=p_item
+ and d.expires_at>now() and d.revoked_at is null and d.listing_id is null
+ and (p.item_id is null or (p.revoked_at is null and p.qualification_id=book_sales.digital_current_qualification(d.item_id,d.revision)))
+ order by r.unit_position
+$$;
+revoke all on function public.supplier_chapter_deliveries(uuid,uuid) from public,anon,authenticated,service_role;
+grant execute on function public.supplier_chapter_deliveries(uuid,uuid) to service_role;

@@ -5,8 +5,9 @@ type Permit={id:string;unit_position:number;kind:string;page_count:number;receiv
 export default async function ChapterForms({reader,item}:{reader:string;item:string}) {
  const db=createAdminClient();
  const result=await db?.rpc("supplier_chapter_deliveries",{p_actor:reader,p_item:item});
- if(result?.error) return <p>Chapter delivery permissions are unavailable.</p>;
- return (result?.data as Permit[]??[]).map(p=>{
+ if(!result || result.error || !Array.isArray(result.data)) return <p>Chapter delivery permissions are unavailable.</p>;
+ if(result.data.length===0)return <p>There is no open chapter delivery permission for this submission.</p>;
+ return (result.data as Permit[]).map(p=>{
    const missing=Array.from({length:p.page_count},(_,i)=>i+1).filter(n=>!p.received.includes(n));
    return <section key={p.id} className="sr-card"><h3>Chapter {p.unit_position} pages</h3>
    <p>{p.received.length} of {p.page_count} received</p>

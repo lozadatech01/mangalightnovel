@@ -1,5 +1,6 @@
 import Link from "next/link";
 import DigitalRelease from "./digital-release";
+import DigitalWorkflow from "./digital-workflow";
 import { qualifySupply, requestSupplyClarification } from "@/app/actions/supply-work";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { accountLabels, departmentId } from "@/lib/portal/config";
@@ -80,6 +81,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
             <dd className="sp-statement">{field.choices?.[String(work.selected!.fields[field.key])]
               ?? (displayValue(field, work.selected!.fields[field.key]) || "Not provided")}</dd>
           </div>)}</dl>
+          <DigitalWorkflow item={work.selected.id} revision={work.selected.revision} result={inputText(params.workflow)}/>
           <DigitalRelease actor={staff.id} item={work.selected.id} revision={work.selected.revision} result={inputText(params.release)}/>
           {work.selected.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {work.selected.feedback}</p>
             : work.selected.current ? <form action={requestSupplyClarification} className="sp-form">
