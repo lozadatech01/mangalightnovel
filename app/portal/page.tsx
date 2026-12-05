@@ -1,4 +1,4 @@
-import {redirect} from "next/navigation";
+import SupplierPanel from "@/app/components/supplier-panel";
 import CustomerCatalog from "@/app/components/customer-catalog";
 import {requirePortal} from "@/lib/auth/authorization";
 import {isSupplier} from "@/lib/portal/config";
@@ -9,10 +9,7 @@ export default async function DepartmentPortal({searchParams}:{searchParams:Prom
  const kind=account.account_type;
  if(isSupplier(kind)){
   const p=await searchParams;
-  if(p.notice==="submitted") redirect("/portal/application?notice=submitted");
-  if(p.error) redirect("/portal/application?error=database");
-  const {data,error}=await identity.db.from("supplier_applications").select("status").eq("user_id",user.id).maybeSingle();
-  redirect(!error&&data?.status==="verified"?"/portal/supply":"/portal/application");
+  return <SupplierPanel identity={identity} description="Your titles, publication terms and correspondence." submitted={p.notice==="submitted"} failed={!!p.error}/>;
  }
  const params=await searchParams;
  return <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} booksPage={params.booksPage} />;
