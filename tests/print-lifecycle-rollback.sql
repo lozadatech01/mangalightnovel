@@ -1,11 +1,14 @@
 -- ISOLATED DISPOSABLE DATABASE ONLY. Rollback fixture, no external provider or carrier calls.
-begin;
+-- Run in autocommit as one statement; the nested subtransaction always rolls back.
+-- statement_timestamp and transaction_timestamp must agree for exact payment evidence.
 do $test$
 declare supplier uuid:=gen_random_uuid(); buyer uuid:=gen_random_uuid(); other_buyer uuid:=gen_random_uuid(); maker uuid:=gen_random_uuid(); reviewer uuid:=gen_random_uuid();
  app uuid:=gen_random_uuid(); item uuid:=gen_random_uuid(); budget uuid:=gen_random_uuid(); req uuid:=gen_random_uuid(); delivery uuid:=gen_random_uuid();
  ord uuid:=gen_random_uuid(); shipment uuid:=gen_random_uuid(); ed uuid; lot uuid; stamp timestamptz; t timestamptz:=now(); k text:='print-fixture-'||gen_random_uuid();
  quote jsonb; address jsonb:='{"first":"Fixture","last":"Buyer","line":"Synthetic address","city":"Iloilo","province":"Iloilo","postal":"5000","phone":"09123456789","country":"PH"}'::jsonb;
 begin
+ if transaction_timestamp() is distinct from statement_timestamp() then raise exception 'Run this fixture as a single autocommit statement';end if;
+ begin
  insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data)
  values(supplier,k||'s@example.invalid',t,'{}','{}'),(buyer,k||'b@example.invalid',t,'{}','{}'),(other_buyer,k||'o@example.invalid',t,'{}','{}'),(maker,k||'m@example.invalid',t,'{}','{}'),(reviewer,k||'r@example.invalid',t,'{}','{}');
  insert into public.portal_accounts(user_id,account_type,display_name,status) values(supplier,'creator','Fixture author','active'),(buyer,'reader','Fixture buyer','active'),(other_buyer,'reader','Fixture other','active') on conflict(user_id) do update set account_type=excluded.account_type,status='active';
@@ -52,14 +55,17 @@ begin
  perform public.commercial_complete(req,'fixture fully reconciled and accepted');
  if not exists(select 1 from commercial_work.completion where request_id=req and accepted_units=3 and reconciled_amount=1500) then raise exception 'Procurement completion missing';end if;
  quote:=public.book_begin_checkout(buyer,ord,ed,2,1,address);
- if quote->>'amount_centavos'<>'2350' or not exists(select 1 from book_sales.available_stock where lot_id=lot and free=1) then raise exception 'Checkout price or stock reservation mismatch';end if;
- if public.book_confirm_payment('rollback-fixture',k,ord,2350,'PHP',t,k)<>'committed' then raise exception 'Exact customer charge failed';end if;
- if not public.book_record_fulfillment(maker,shipment,ord,lot,2,t,'fixture dispatch','ship') then raise exception 'Dispatch failed';end if;
+ if quote->>'amount_centavos' is distinct from '2350' or not exists(select 1 from book_sales.available_stock where lot_id=lot and free=1) then raise exception 'Checkout price or stock reservation mismatch';end if;
+ if public.book_confirm_payment('rollback-fixture',k,ord,2350,'PHP',t,k) is distinct from 'committed' then raise exception 'Exact customer charge failed';end if;
+ if public.book_record_fulfillment(maker,shipment,ord,lot,2,t,'fixture dispatch','ship') is distinct from true then raise exception 'Dispatch failed';end if;
  if exists(select 1 from book_sales.earned_lines where order_id=ord) then raise exception 'Print sale earned before accepted delivery';end if;
- if not public.book_record_fulfillment(maker,gen_random_uuid(),ord,shipment,2,t,'fixture delivery','deliver') then raise exception 'Delivery failed';end if;
+ if public.book_record_fulfillment(maker,gen_random_uuid(),ord,shipment,2,t,'fixture delivery','deliver') is distinct from true then raise exception 'Delivery failed';end if;
  if not exists(select 1 from book_sales.earned_lines where order_id=ord and units=2 and item_net_centavos=2000 and cost_centavos=1000) then raise exception 'Earned sale or matched cost mismatch';end if;
  if not exists(select 1 from book_sales.available_stock where lot_id=lot and free=1) then raise exception 'Final stock mismatch';end if;
  if not exists(select 1 from jsonb_array_elements(public.book_orders(buyer,1)) x where x->>'order_id'=ord::text and x->>'status'='delivered') then raise exception 'Buyer receipt missing';end if;
  if exists(select 1 from jsonb_array_elements(public.book_orders(other_buyer,1)) x where x->>'order_id'=ord::text) then raise exception 'Cross-buyer receipt leaked';end if;
+ raise exception using errcode='ZL001',message='Successful synthetic fixture rollback';
+ exception when sqlstate 'ZL001' then
+  raise notice 'PASS: all assertions reached; synthetic fixture rolled back';
+ end;
 end $test$;
-rollback;
