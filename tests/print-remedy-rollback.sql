@@ -45,6 +45,7 @@ begin
  perform set_config('request.jwt.claim.sub',checker::text,true);perform public.book_review_print_remedy(proposal,true,k);
  perform set_config('request.jwt.claim.sub',reader_id::text,true);
  begin perform public.book_close_support(req,'withdrawn');raise exception 'TEST FAIL withdrawal during approval';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ begin perform book_sales.confirm_refund(receipt,ord,'rollback',k||'-cancel',k||'-bad-cancel',clock_timestamp(),1000,k);raise exception 'TEST FAIL incomplete cancellation';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
  confirmed:=clock_timestamp();
  perform book_sales.confirm_refund(receipt,ord,'rollback',k||'-cancel',k||'-refund',confirmed,1100,k);
  if not book_sales.confirm_refund(receipt,ord,'rollback',k||'-cancel',k||'-refund',confirmed,1100,k) then raise exception 'Replay failed';end if;
@@ -57,6 +58,7 @@ begin
  perform set_config('request.jwt.claim.sub',checker::text,true);
  if not public.book_inspect_print_return(req,inspection,delivery,t+interval '4 minutes',1,1,k||'-inspection') then raise exception 'Inspection failed';end if;
  perform set_config('request.jwt.claim.sub',maker::text,true);
+ begin insert into book_sales.sale_credits values(gen_random_uuid(),retord,clock_timestamp(),800,k||'-early-credit');raise exception 'TEST FAIL premature credit';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
  proposal:=public.book_propose_print_remedy(req,k);
  perform set_config('request.jwt.claim.sub',checker::text,true);perform public.book_review_print_remedy(proposal,true,k);
  begin perform book_sales.confirm_refund(gen_random_uuid(),retord,'rollback',k||'-return',k||'-bad-refund',clock_timestamp(),1100,k);raise exception 'TEST FAIL shipping refunded';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
