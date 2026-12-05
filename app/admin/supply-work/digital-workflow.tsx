@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {createClient} from "@/lib/supabase/server";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import {saveDigitalWorkflow} from "./workflow-action";
@@ -14,7 +15,7 @@ export default async function DigitalWorkflow({item,revision,result}:{item:strin
  {!w.qualified&&!w.plan&&<p>Verify the supplier application and, for publishers, current supply qualification first.</p>}
  {w.plan?<><p>Volume {w.plan.volume} · Work {w.plan.work}</p><p>{w.plan.revoked_at?"Delivery revoked":w.plan.approval?"Release approval recorded":w.ready?"All chapters received":"Awaiting complete delivery"} · Permission until {date(w.plan.expires)}</p>
  <p>Delivery permission: {w.plan.permission}</p>
- <ul className="sr-list">{w.chapters.map(c=><li key={c.id}><strong>Chapter {c.position}</strong> · {c.received}/{c.expected} pages{c.digest&&<details><summary>Manifest digest</summary><code style={{overflowWrap:"anywhere"}}>{c.digest}</code></details>}</li>)}</ul>
+ <ul className="sr-list">{w.chapters.map(c=><li key={c.id}><strong>Chapter {c.position}</strong> · {c.received}/{c.expected} pages{w.ready&&c.valid&&(w.can_review||w.plan?.approval)&&<p><Link href={"/admin/supply-work/chapter-preview?"+new URLSearchParams({item,revision:String(revision),delivery:c.id,page:"1",manifest:w.manifest_digest})}>Inspect delivered pages</Link></p>}{c.digest&&<details><summary>Manifest digest</summary><code style={{overflowWrap:"anywhere"}}>{c.digest}</code></details>}</li>)}</ul>
  </>:w.can_open?<form action={saveDigitalWorkflow} className="sp-form">{hidden}<input type="hidden" name="op" value="open"/>
  <label>Volume number<input type="number" name="volume" min="1" max="10000" required/></label>
  <label>Existing work ID (leave blank for new title)<input name="work" maxLength={160}/></label>
@@ -29,7 +30,7 @@ export default async function DigitalWorkflow({item,revision,result}:{item:strin
  <p>Standard earnings: 80% rights holder, 20% LOXADA, after refunds and tax.</p>
  {([["rights","Worldwide web and continuing paid access rights"],["terms","Agreed pricing and supplier terms"],["editorial","Editorial review of exact delivered files"],["finance","Independent finance review"],["publication","Publication reference"]] as const).map(([name,label])=><label key={name}>{label}<input name={name} required maxLength={300}/></label>)}
  <label>Sale starts (PHT)<input name="from" type="datetime-local" required/></label><label>Sale ends (PHT)<input name="until" type="datetime-local" required/></label>
- <label className="sp-check"><input type="checkbox" name="confirmed" value="yes" required/>Independently verify this exact chapter manifest, price, terms and continuing access rights.</label><SubmitButton pendingLabel="Recording approval…">Approve for editorial publication</SubmitButton>
+ <label className="sp-check"><input type="checkbox" name="confirmed" value="yes" required/>Inspect the delivered pages and independently verify the exact chapter manifest, price, terms and continuing access rights.</label><SubmitButton pendingLabel="Recording approval…">Approve for editorial publication</SubmitButton>
  </form></details>}
  {w.can_review&&w.publishers.length===0&&<p>Awaiting a separate authorized editorial staff member.</p>}
  {w.can_revoke&&<details><summary>Revoke unpublished delivery</summary><form action={saveDigitalWorkflow} className="sp-form">{hidden}<input type="hidden" name="op" value="revoke"/><label className="sp-check"><input type="checkbox" name="confirmed" value="yes" required/>Stop this delivery and preserve its history. A new submission revision is required.</label><SubmitButton pendingLabel="Revoking…">Revoke delivery</SubmitButton></form></details>}
