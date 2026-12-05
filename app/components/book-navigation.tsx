@@ -1,9 +1,11 @@
+import {signOut} from "@/app/actions/auth";
+import SubmitButton from "@/app/components/feedback/submit-button";
 import WorkspaceSwitch from "./workspace-switch";
 import Link from "next/link";
 export default function BookNavigation({current}:{current:"Browse"|"Library"|"Orders"}){
  return <nav className="sp-nav" aria-label="Reader workspace">
   {([["Browse","/portal"],["Library","/portal/library"],["Orders","/portal/orders"]] as const).map(([name,href])=><Link key={href} href={href} aria-current={name===current?"page":undefined}>{name}</Link>)}
     
- <details><summary>Account</summary><WorkspaceSwitch from="customer"/></details>
+ <details><summary>Account</summary><WorkspaceSwitch from="customer"/><form action={signOut}><SubmitButton pendingLabel="Signing out…">Sign out</SubmitButton></form></details>
  </nav>;
 }
