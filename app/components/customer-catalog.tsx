@@ -1,3 +1,4 @@
+import CustomerActivity from "./customer-activity";
 import SubmitButton from "@/app/components/feedback/submit-button";
 import BookOffers from "./book-offers";
 import BookNavigation from "./book-navigation";
@@ -33,6 +34,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
       <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
     </header>
     <BookNavigation current="Browse"/>
+    <CustomerActivity/>
     <BookOffers search={search} page={pageNumber(booksPage)}/>
     <section className="sr-card" aria-labelledby="browse">
       <h2 id="browse">{catalogConfig.label}</h2>
