@@ -1,11 +1,9 @@
 import CustomerActivity from "./customer-activity";
-import SubmitButton from "@/app/components/feedback/submit-button";
 import BookOffers from "./book-offers";
 import BookNavigation from "./book-navigation";
 import {pageNumber} from "@/lib/books/model";
 import Form from "next/form";
 import Link from "next/link";
-import { signOut } from "@/app/actions/auth";
 import { departmentId } from "@/lib/portal/config";
 import { catalogConfig } from "@/lib/portal/customer-config";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -31,7 +29,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
   return <main className="sr-shell sp-panel press-library" data-dept={departmentId}>
     <header className="sr-top">
       <div><div className="press-wordmark">Loxada <i>Ink</i></div><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
-      <form action={signOut}><SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton></form>
+      
     </header>
     <BookNavigation current="Browse"/>
     <CustomerActivity/>
