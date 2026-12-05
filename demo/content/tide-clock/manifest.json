@@ -1,0 +1,23 @@
+{
+  "title": "Tide Clock",
+  "kind": "LIGHT_NOVEL",
+  "language": "en",
+  "volume": 1,
+  "original_demo_content": true,
+  "publication_status": "unpublished_source_material",
+  "chapters": [
+    {
+      "position": 1,
+      "pages": [
+        "chapter-1.txt"
+      ]
+    },
+    {
+      "position": 2,
+      "pages": [
+        "chapter-2.txt"
+      ]
+    }
+  ],
+  "rights_note": "Original fictional sample text prepared for LOXADA school demonstration. No external licensed work. Source material only; real supplier delivery, review, and publication still required."
+}
