@@ -8,7 +8,8 @@ function receipt(reader: string, listing: string, attempt: string, page: number,
   return createHmac("sha256", process.env.SUPABASE_SECRET_KEY!).update(JSON.stringify(["chapter-page-v1",reader,listing,attempt,page,release,issued])).digest("hex");
 }
 export async function deliver(listing: string, attempt: string, page: number) {
-  const {user} = await requirePortal();
+  const {user,account} = await requirePortal();
+  if(account.account_type!=="reader")return null;
   if (!uuid.test(listing) || !uuid.test(attempt) || !Number.isSafeInteger(page) || page<1) return null;
   const db=createAdminClient();
   if (!db) return null;
@@ -25,7 +26,8 @@ export async function deliver(listing: string, attempt: string, page: number) {
   return {issued,body:data.body,image,total:data.page_count,release:data.release_id,token:receipt(user.id,listing,attempt,page,data.release_id,issued)};
 }
 export async function acknowledge(listing:string,attempt:string,page:number,release:string,token:string,issued:number,end:boolean) {
-  const {user}=await requirePortal();
+  const {user,account}=await requirePortal();
+  if(account.account_type!=="reader")return false;
   const db=createAdminClient();
   if (!db || !Number.isSafeInteger(issued) || issued>Date.now() || Date.now()-issued>86400000 || !/^[a-f0-9]{64}$/.test(token) || !timingSafeEqual(Buffer.from(token),Buffer.from(receipt(user.id,listing,attempt,page,release,issued)))) return false;
   const {data,error}=await db.rpc("reader_ack",{p_actor:user.id,p_listing:listing,p_attempt:attempt,p_page:page,p_release:release,p_end:end});
