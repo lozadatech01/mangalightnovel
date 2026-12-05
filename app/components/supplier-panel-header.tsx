@@ -36,16 +36,16 @@ export default function SupplierPanelHeader({
         <SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton>
       </form></div>
     </header>
-    <nav className="sp-nav" aria-label="Supplier panel navigation">
+    <nav className="sp-nav editorial-supplier-nav" aria-label="Supplier panel navigation">
       <Link href="/portal/supplier/overview" aria-current={current==="overview"?"page":undefined}>Overview</Link>
       {workPanel && <Link href="/portal/supply" aria-current={current==="supply"?"page":undefined}>{workPanel}</Link>}
       <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
-      <Link href="/portal/print-quotes">Print quotes</Link>
+      <details className="supplier-business-menu" open={["statements","payouts","application"].includes(current)}><summary>Publishing &amp; finance</summary><div><Link href="/portal/print-quotes">Print quotes</Link>
       <Link href="/portal/contracts">Print contracts</Link>
       <Link href="/portal/settlements">Print settlements</Link>
       <Link href="/portal/statements" aria-current={current==="statements"?"page":undefined}>Statements</Link>
       <Link href="/portal/payouts" aria-current={current==="payouts"?"page":undefined}>Payouts</Link>
-      <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link>
+      <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link></div></details>
     </nav>
   </>;
 }
