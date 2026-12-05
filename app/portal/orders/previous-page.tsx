@@ -4,7 +4,7 @@ import {requirePortal} from "@/lib/auth/authorization";
 import {createAdminClient} from "@/lib/supabase/admin";
 import BookNavigation from "@/app/components/book-navigation";
 import {pageNumber,price} from "@/lib/books/model";
-import {payMongoCheckoutReady} from "@/lib/payments/paymongo";
+import {checkoutReady} from "@/lib/payments/checkout";
 import {resume} from "@/app/portal/books/[id]/actions";
 import SubmitButton from "@/app/components/feedback/submit-button";
 const states:Record<string,string>={pending:"Awaiting payment",expired:"Checkout expired",unlocked:"Available in library",paid:"Paid · awaiting dispatch",dispatched:"Dispatched",delivered:"Delivered",refund_due:"Refund required",refunded:"Refund confirmed"};
@@ -19,7 +19,7 @@ export default async function Orders({searchParams}:{searchParams:Promise<{page?
  <h2>{o.title} · Volume {o.volume_number}</h2><p>{o.format==="digital"?"Digital":"Print"} · {o.qty} × {price(o.item_net+o.unit_tax)} · {o.access_unavailable?"Purchased access unavailable":states[o.status]}</p>
  {o.payment_issue && <p role="status">A payment needs review or a refund. The department can trace it using your order reference.</p>}
  <details><summary>Purchase details</summary><p>Order {o.order_id}</p><p>Items {price(o.item_net*o.qty)} · Tax {price(o.unit_tax*o.qty)} · Delivery {price(o.shipping)}</p><strong>Total {price(o.amount_centavos)}</strong>{o.refunded_centavos>0 && <p>Confirmed refunds {price(o.refunded_centavos)}</p>}</details>
- {o.status==="pending"&&payMongoCheckoutReady()&&<form action={resume}><input type="hidden" name="order" value={o.order_id}/><SubmitButton pendingLabel="Preparing payment…">Continue payment</SubmitButton></form>}
+ {o.status==="pending"&&checkoutReady()&&<form action={resume}><input type="hidden" name="order" value={o.order_id}/><SubmitButton pendingLabel="Preparing payment…">Continue payment</SubmitButton></form>}
  {o.status==="unlocked"&&!o.access_unavailable&&<Link className="sr-link" href="/portal/library">Open library</Link>}<p><Link className="sr-link" href={"/portal/order-support?order="+o.order_id}>Get help with this purchase</Link></p></article>)}
  <nav className="sr-pages">{page>1&&<Link href={'?page='+(page-1)}>Previous</Link>}{orders&&orders.length>24&&<Link href={'?page='+(page+1)}>Next</Link>}</nav></main>;
 }
