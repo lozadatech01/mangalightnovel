@@ -1,0 +1,63 @@
+-- ISOLATED DISPOSABLE DATABASE ONLY. After all migrations, never against school/production.
+-- Synthetic transaction, no provider, storage or external payment calls.
+begin;
+do $test$
+declare supplier uuid:=gen_random_uuid(); reader uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); reviewer uuid:=gen_random_uuid(); editor uuid:=gen_random_uuid();
+ app uuid:=gen_random_uuid(); q uuid:=gen_random_uuid(); item uuid:=gen_random_uuid(); stamp timestamptz; k text:='fixture-'||gen_random_uuid();
+ m jsonb; d1 uuid; d2 uuid; approval uuid; ed uuid; ord uuid:=gen_random_uuid(); listing uuid; release_key text; attempt uuid:=gen_random_uuid(); charge_at timestamptz:=now(); body text:='Synthetic light novel fixture';
+begin
+ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data)
+ values(supplier,k||'s@example.invalid',now(),'{}','{}'),(reader,k||'r@example.invalid',now(),'{}','{}'),(outsider,k||'o@example.invalid',now(),'{}','{}'),
+ (reviewer,k||'v@example.invalid',now(),'{}','{}'),(editor,k||'e@example.invalid',now(),'{}','{}');
+ insert into public.portal_accounts(user_id,account_type,display_name,status) values(supplier,'creator','Fixture author','active'),(reader,'reader','Fixture reader','active'),(outsider,'reader','Other reader','active') on conflict(user_id) do update set account_type=excluded.account_type,status='active';
+ insert into public.staff_roles(user_id,role) values(reviewer,'dept_admin'),(editor,'dept_admin');
+ insert into public.supplier_applications(id,user_id,legal_name,contact_email,capability_statement,affirmed,status,reviewed_at)
+ values(app,supplier,'Fixture author',k||'s@example.invalid','Synthetic isolated fixture',true,'verified',now()) returning updated_at into stamp;
+ insert into supply_work.qualifications(id,application_id,owner_id,supplier_role,application_revision,reviewer_id,evidence_ref,assessment)
+ values(q,app,supplier,'creator',stamp,reviewer,'fixture evidence','Synthetic isolated qualification');
+ insert into supply_work.items(id,owner_id,application_id,supplier_role,head) values(item,supplier,app,'creator',1);
+ insert into supply_work.revisions(item_id,revision,state,title,fields,application_revision,qualification_id)
+ values(item,1,'submitted',k,jsonb_build_object('content_kind','LIGHT_NOVEL','language','en','format','text','requested_scope',jsonb_build_object('channel','web','territory','WORLD')),stamp,null);
+ if not commercial_work.qualified_title(item,1) then raise exception 'Author qualification cannot reach print procurement';end if;
+ insert into commercial_work.delegation(user_id,scope,authority_ref,valid_from,valid_until)
+ values(reviewer,'rights','fixture',now()-interval '1 day',now()+interval '15 days'),(reviewer,'finance','fixture',now()-interval '1 day',now()+interval '15 days');
+ perform set_config('request.jwt.claim.sub',supplier::text,true);
+ begin perform public.book_open_digital_delivery(item,1,1,'',array[1,1],'fixture',now()+interval '7 days');raise exception 'TEST FAIL supplier self-open';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',reviewer::text,true);
+ perform public.book_open_digital_delivery(item,1,1,'',array[1,1],'fixture permission',now()+interval '7 days');
+ m:=public.book_digital_workflow(item,1);
+ if m->>'ready'<>'false' or jsonb_array_length(m->'chapters')<>2 then raise exception 'Empty delivery marked complete';end if;
+ d1:=(m->'chapters'->0->>'id')::uuid;d2:=(m->'chapters'->1->>'id')::uuid;
+ if public.supplier_stage_page(outsider,item,d1,1,body,null,encode(sha256(convert_to(body,'UTF8')),'hex')) then raise exception 'Wrong owner can upload';end if;
+ if not public.supplier_stage_page(supplier,item,d1,1,body,null,encode(sha256(convert_to(body,'UTF8')),'hex')) then raise exception 'First chapter failed';end if;
+ m:=public.book_digital_workflow(item,1);
+ begin perform public.book_review_digital_delivery(item,1,editor,m->>'manifest_digest',1000,100,k,k,k,k,k,now()-interval '1 hour',now()+interval '3 days');raise exception 'TEST FAIL incomplete manifest approved';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ if not public.supplier_stage_page(supplier,item,d2,1,body,null,encode(sha256(convert_to(body,'UTF8')),'hex')) then raise exception 'Second chapter failed';end if;
+ m:=public.book_digital_workflow(item,1);
+ if m->>'can_review'<>'true' then raise exception 'Complete delivery not reviewable';end if;
+ begin perform public.book_review_digital_delivery(item,1,reviewer,m->>'manifest_digest',1000,100,k,k,k,k,k,now()-interval '1 hour',now()+interval '3 days');raise exception 'TEST FAIL self publication';exception when insufficient_privilege then null;end;
+ begin perform public.book_review_digital_delivery(item,1,editor,repeat('0',64),1000,100,k,k,k,k,k,now()-interval '1 hour',now()+interval '3 days');raise exception 'TEST FAIL stale manifest';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ approval:=public.book_review_digital_delivery(item,1,editor,m->>'manifest_digest',1000,100,k,k,k,k,k,now()-interval '1 hour',now()+interval '3 days');
+ if exists(select 1 from book_sales.editions where supplier_key=supplier::text) then raise exception 'Approval prematurely published';end if;
+ begin
+ update commercial_work.delegation set revoked_at=now() where user_id=reviewer and scope='finance';
+ perform public.book_publish_approved_digital(editor,approval);
+ raise exception 'TEST FAIL revoked reviewer published';
+ exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ ed:=public.book_publish_approved_digital(editor,approval);
+ if public.book_publish_approved_digital(editor,approval)<>ed or (select count(*) from book_sales.edition_chapters where edition_id=ed)<>2 then raise exception 'Publication replay or chapter binding failed';end if;
+ select listing_id into strict listing from book_sales.edition_chapters where edition_id=ed and position=1;
+ select source_key into strict release_key from customer_catalog.listings where id=listing;
+ if exists(select 1 from public.reader_page(reader,listing,1)) then raise exception 'Unpaid access';end if;
+ m:=public.book_begin_checkout(reader,ord,ed,1,1,null);
+ if m->>'amount_centavos'<>'1100' then raise exception 'Checkout terms mismatch';end if;
+ if public.book_confirm_payment('rollback-fixture',k,ord,1100,'PHP',charge_at,k)<>'fulfilled' then raise exception 'Exact payment failed';end if;
+ if public.book_confirm_payment('rollback-fixture',k,ord,1100,'PHP',charge_at,k)<>'duplicate' then raise exception 'Payment replay failed';end if;
+ if not exists(select 1 from public.reader_page(reader,listing,1) rp where rp.body='Synthetic light novel fixture') then raise exception 'Paid reader access missing';end if;
+ if exists(select 1 from public.reader_page(outsider,listing,1)) or public.book_begin_checkout(reader,gen_random_uuid(),ed,1,1,null) is not null then raise exception 'Ownership or duplicate-purchase gate failed';end if;
+ if not public.reader_ack(reader,listing,attempt,1,release_key,true) then raise exception 'Reading event not recorded';end if;
+ if not exists(select 1 from customer_catalog.reading_attempts where attempt_id=attempt and completed_at is not null) then raise exception 'Reading completion missing';end if;
+ if not exists(select 1 from book_sales.digital_supplier_statement where supplier_key=supplier::text and earned_centavos=1000 and rights_holder_centavos=800 and loxada_before_provider_fees_centavos=200) then raise exception 'Original 80/20 royalty wrong';end if;
+ if has_function_privilege('anon','public.book_open_digital_delivery(uuid,integer,integer,text,integer[],text,timestamp with time zone)','EXECUTE') or has_function_privilege('authenticated','public.supplier_chapter_deliveries(uuid,uuid)','EXECUTE') then raise exception 'Unauthorized grant';end if;
+end $test$;
+rollback;
