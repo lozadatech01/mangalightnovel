@@ -5,6 +5,7 @@ language sql stable security invoker set search_path='' as $$
 select exists(select 1 from supply_work.items i
  join supply_work.revisions r on r.item_id=i.id and r.revision=i.head
  join public.supplier_applications a on a.id=i.application_id and a.user_id=i.owner_id
+ join auth.users u on u.id=i.owner_id and u.email_confirmed_at is not null
  where i.id=p_item and i.head=p_revision and i.supplier_role in ('creator','publisher')
  and r.state='submitted' and supply_work.active_role(i.owner_id)=i.supplier_role
  and a.status='verified' and a.reviewed_at is not null
@@ -255,3 +256,62 @@ language sql stable security definer set search_path='' as $$
 $$;
 revoke all on function public.supplier_chapter_deliveries(uuid,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.supplier_chapter_deliveries(uuid,uuid) to service_role;
+
+-- Supplier-facing history exposes only their own publication and page receipt status.
+create function public.book_supplier_digital_status(p_item uuid,p_revision integer) returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare actor uuid:=auth.uid(); p book_sales.digital_delivery_plan; a book_sales.release_approvals; e book_sales.editions;
+ m jsonb; state text; src supply_work.items;
+begin
+ select * into src from supply_work.items where id=p_item and owner_id=actor;
+ if not found or supply_work.active_role(actor) is distinct from src.supplier_role
+ or not exists(select 1 from auth.users u where u.id=actor and u.email_confirmed_at is not null) then return null;end if;
+ select * into p from book_sales.digital_delivery_plan where item_id=p_item and revision=p_revision;
+ if not found then return null;end if;
+ select * into a from book_sales.release_approvals where id=p.approval_id;
+ select * into e from book_sales.editions where edition_id=a.edition_id;
+ m:=book_sales.digital_manifest(p_item,p_revision);
+ state:=case
+  when e.edition_id is not null then case when not e.continued_access then 'access_withdrawn'
+    when e.paused_at is not null then 'sales_paused' when e.sale_until<=now() then 'sale_ended'
+    when e.sale_from>now() then 'scheduled' else 'published' end
+  when p.revoked_at is not null or a.revoked_at is not null then 'revoked'
+  when p.expires_at<=now() or (a.id is not null and least(a.approved_until,a.sale_until)<=now()) then 'expired'
+  when src.head<>p_revision then 'superseded'
+  when book_sales.digital_source_fingerprint(p_item,p_revision) is distinct from p.source_fingerprint then 'held'
+  when a.id is not null then case when commercial_work.allowed(p.reviewed_by,'rights') and commercial_work.allowed(p.reviewed_by,'finance') then 'approved' else 'held' end
+  when jsonb_array_length(m)>0 and not exists(select 1 from jsonb_array_elements(m) x where x->>'valid' is distinct from 'true') then 'awaiting_review'
+  else 'awaiting_pages' end;
+ return jsonb_build_object('state',state,'volume',p.volume_number,'chapters',jsonb_array_length(m),
+ 'expected_pages',(select coalesce(sum((x->>'expected')::int),0) from jsonb_array_elements(m) x),
+ 'received_pages',(select coalesce(sum((x->>'received')::int),0) from jsonb_array_elements(m) x),
+ 'expires',p.expires_at,'edition_id',e.edition_id,'sale_from',e.sale_from,'sale_until',e.sale_until);
+end $$;
+revoke all on function public.book_supplier_digital_status(uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.book_supplier_digital_status(uuid,integer) to authenticated;
+
+-- Keep the editorial queue honest about new approval eligibility; legacy approval semantics are preserved.
+create or replace function public.book_release_options(p_actor uuid, p_item uuid, p_revision integer)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select coalesce(jsonb_agg(jsonb_build_object(
+    'id', a.id, 'item', a.item_id, 'revision', a.revision, 'title', a.title, 'number', a.volume_number,
+    'chapters', jsonb_array_length(a.chapters), 'total_centavos', a.item_net::bigint+a.unit_tax,
+    'starts', a.sale_from, 'ends', a.sale_until, 'edition_id', a.edition_id,
+    'state', case when a.edition_id is not null then 'published'
+      when a.revoked_at is not null or least(a.approved_until,a.sale_until) <= now() then 'expired'
+      when i.head <> a.revision or exists(select 1 from book_sales.digital_delivery_plan p where p.approval_id=a.id and
+       (p.revoked_at is not null or p.expires_at<=now() or not commercial_work.allowed(p.reviewed_by,'rights')
+        or not commercial_work.allowed(p.reviewed_by,'finance') or book_sales.digital_source_fingerprint(p.item_id,p.revision) is distinct from p.source_fingerprint))
+       then 'changed' else 'ready' end
+  ) order by a.published_at desc nulls first, a.id), '[]')
+  from (select a.* from book_sales.release_approvals a
+  where ((p_item is null and p_revision is null) or (a.item_id=p_item and a.revision=p_revision))
+    and a.publisher_id=p_actor and exists (
+    select 1 from public.staff_roles s join auth.users u on u.id=s.user_id
+    where s.user_id=p_actor and s.role='dept_admin' and u.email_confirmed_at is not null
+  ) order by a.published_at desc nulls first, a.id limit 50) a join supply_work.items i on i.id=a.item_id
+$$;
+
+
+revoke all on function public.book_release_options(uuid,uuid,integer) from public,anon,authenticated,service_role;
+grant execute on function public.book_release_options(uuid,uuid,integer) to service_role;

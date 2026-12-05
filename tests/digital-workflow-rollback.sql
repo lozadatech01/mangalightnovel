@@ -23,6 +23,11 @@ begin
  begin perform public.book_open_digital_delivery(item,1,1,'',array[1,1],'fixture',now()+interval '7 days');raise exception 'TEST FAIL supplier self-open';exception when insufficient_privilege then null;end;
  perform set_config('request.jwt.claim.sub',reviewer::text,true);
  perform public.book_open_digital_delivery(item,1,1,'',array[1,1],'fixture permission',now()+interval '7 days');
+ perform set_config('request.jwt.claim.sub',supplier::text,true);
+ if public.book_supplier_digital_status(item,1)->>'state'<>'awaiting_pages' then raise exception 'Supplier delivery status missing';end if;
+ perform set_config('request.jwt.claim.sub',outsider::text,true);
+ if public.book_supplier_digital_status(item,1) is not null then raise exception 'Cross-supplier status leakage';end if;
+ perform set_config('request.jwt.claim.sub',reviewer::text,true);
  m:=public.book_digital_workflow(item,1);
  if m->>'ready'<>'false' or jsonb_array_length(m->'chapters')<>2 then raise exception 'Empty delivery marked complete';end if;
  d1:=(m->'chapters'->0->>'id')::uuid;d2:=(m->'chapters'->1->>'id')::uuid;
@@ -44,6 +49,8 @@ begin
  exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
  ed:=public.book_publish_approved_digital(editor,approval);
  if public.book_publish_approved_digital(editor,approval)<>ed or (select count(*) from book_sales.edition_chapters where edition_id=ed)<>2 then raise exception 'Publication replay or chapter binding failed';end if;
+ perform set_config('request.jwt.claim.sub',supplier::text,true);
+ if public.book_supplier_digital_status(item,1)->>'state'<>'published' then raise exception 'Supplier publication status missing';end if;
  select listing_id into strict listing from book_sales.edition_chapters where edition_id=ed and position=1;
  select source_key into strict release_key from customer_catalog.listings where id=listing;
  if exists(select 1 from public.reader_page(reader,listing,1)) then raise exception 'Unpaid access';end if;
