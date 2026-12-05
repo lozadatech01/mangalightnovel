@@ -3,8 +3,8 @@
 begin;
 do $test$
 declare supplier uuid:=gen_random_uuid(); reader uuid:=gen_random_uuid(); outsider uuid:=gen_random_uuid(); reviewer uuid:=gen_random_uuid(); editor uuid:=gen_random_uuid();
- app uuid:=gen_random_uuid(); q uuid:=gen_random_uuid(); item uuid:=gen_random_uuid(); stamp timestamptz; k text:='fixture-'||gen_random_uuid();
- m jsonb; d1 uuid; d2 uuid; approval uuid; ed uuid; ord uuid:=gen_random_uuid(); listing uuid; release_key text; attempt uuid:=gen_random_uuid(); charge_at timestamptz:=now(); body text:='Synthetic light novel fixture';
+ app uuid:=gen_random_uuid(); item uuid:=gen_random_uuid(); stamp timestamptz; k text:='fixture-'||gen_random_uuid();
+ m jsonb; d1 uuid; d2 uuid; approval uuid; ed uuid; ord uuid:=gen_random_uuid(); listing uuid; release_key text; attempt uuid:=gen_random_uuid(); charge_at timestamptz:=now(); fixture_body text:='Synthetic light novel fixture';
 begin
  insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data)
  values(supplier,k||'s@example.invalid',now(),'{}','{}'),(reader,k||'r@example.invalid',now(),'{}','{}'),(outsider,k||'o@example.invalid',now(),'{}','{}'),
@@ -13,12 +13,10 @@ begin
  insert into public.staff_roles(user_id,role) values(reviewer,'dept_admin'),(editor,'dept_admin');
  insert into public.supplier_applications(id,user_id,legal_name,contact_email,capability_statement,affirmed,status,reviewed_at)
  values(app,supplier,'Fixture author',k||'s@example.invalid','Synthetic isolated fixture',true,'verified',now()) returning updated_at into stamp;
- insert into supply_work.qualifications(id,application_id,owner_id,supplier_role,application_revision,reviewer_id,evidence_ref,assessment)
- values(q,app,supplier,'creator',stamp,reviewer,'fixture evidence','Synthetic isolated qualification');
  insert into supply_work.items(id,owner_id,application_id,supplier_role,head) values(item,supplier,app,'creator',1);
  insert into supply_work.revisions(item_id,revision,state,title,fields,application_revision,qualification_id)
  values(item,1,'submitted',k,jsonb_build_object('content_kind','LIGHT_NOVEL','language','en','format','text','requested_scope',jsonb_build_object('channel','web','territory','WORLD')),stamp,null);
- if not commercial_work.qualified_title(item,1) then raise exception 'Author qualification cannot reach print procurement';end if;
+ if not commercial_work.qualified_title(item,1) then raise exception 'Verified author cannot reach print procurement';end if;
  insert into commercial_work.delegation(user_id,scope,authority_ref,valid_from,valid_until)
  values(reviewer,'rights','fixture',now()-interval '1 day',now()+interval '15 days'),(reviewer,'finance','fixture',now()-interval '1 day',now()+interval '15 days');
  perform set_config('request.jwt.claim.sub',supplier::text,true);
@@ -28,11 +26,11 @@ begin
  m:=public.book_digital_workflow(item,1);
  if m->>'ready'<>'false' or jsonb_array_length(m->'chapters')<>2 then raise exception 'Empty delivery marked complete';end if;
  d1:=(m->'chapters'->0->>'id')::uuid;d2:=(m->'chapters'->1->>'id')::uuid;
- if public.supplier_stage_page(outsider,item,d1,1,body,null,encode(sha256(convert_to(body,'UTF8')),'hex')) then raise exception 'Wrong owner can upload';end if;
- if not public.supplier_stage_page(supplier,item,d1,1,body,null,encode(sha256(convert_to(body,'UTF8')),'hex')) then raise exception 'First chapter failed';end if;
+ if public.supplier_stage_page(outsider,item,d1,1,fixture_body,null,encode(sha256(convert_to(fixture_body,'UTF8')),'hex')) then raise exception 'Wrong owner can upload';end if;
+ if not public.supplier_stage_page(supplier,item,d1,1,fixture_body,null,encode(sha256(convert_to(fixture_body,'UTF8')),'hex')) then raise exception 'First chapter failed';end if;
  m:=public.book_digital_workflow(item,1);
  begin perform public.book_review_digital_delivery(item,1,editor,m->>'manifest_digest',1000,100,k,k,k,k,k,now()-interval '1 hour',now()+interval '3 days');raise exception 'TEST FAIL incomplete manifest approved';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
- if not public.supplier_stage_page(supplier,item,d2,1,body,null,encode(sha256(convert_to(body,'UTF8')),'hex')) then raise exception 'Second chapter failed';end if;
+ if not public.supplier_stage_page(supplier,item,d2,1,fixture_body,null,encode(sha256(convert_to(fixture_body,'UTF8')),'hex')) then raise exception 'Second chapter failed';end if;
  m:=public.book_digital_workflow(item,1);
  if m->>'can_review'<>'true' then raise exception 'Complete delivery not reviewable';end if;
  begin perform public.book_review_digital_delivery(item,1,reviewer,m->>'manifest_digest',1000,100,k,k,k,k,k,now()-interval '1 hour',now()+interval '3 days');raise exception 'TEST FAIL self publication';exception when insufficient_privilege then null;end;

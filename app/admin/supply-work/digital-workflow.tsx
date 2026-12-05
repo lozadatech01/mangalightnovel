@@ -11,7 +11,7 @@ export default async function DigitalWorkflow({item,revision,result}:{item:strin
  return <section className="sr-card"><h3>Digital delivery & approval</h3>
  {result&&<p role={result==="saved"?"status":"alert"}>{result==="saved"?"Record saved.":"Could not save. Check the current submission, evidence and delegated authority."}</p>}
  {!w?<p role="status">Digital delivery information unavailable.</p>:<>
- {!w.qualified&&!w.plan&&<p>Verify the supplier application and supply qualification first.</p>}
+ {!w.qualified&&!w.plan&&<p>Verify the supplier application and, for publishers, current supply qualification first.</p>}
  {w.plan?<><p>Volume {w.plan.volume} · Work {w.plan.work}</p><p>{w.plan.revoked_at?"Delivery revoked":w.plan.approval?"Release approval recorded":w.ready?"All chapters received":"Awaiting complete delivery"} · Permission until {date(w.plan.expires)}</p>
  <p>Delivery permission: {w.plan.permission}</p>
  <ul className="sr-list">{w.chapters.map(c=><li key={c.id}><strong>Chapter {c.position}</strong> · {c.received}/{c.expected} pages{c.digest&&<details><summary>Manifest digest</summary><code style={{overflowWrap:"anywhere"}}>{c.digest}</code></details>}</li>)}</ul>
