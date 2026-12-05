@@ -3,17 +3,17 @@ import {redirect} from "next/navigation";
 import {headers} from "next/headers";
 import {requirePortal} from "@/lib/auth/authorization";
 import {createAdminClient} from "@/lib/supabase/admin";
-import {payMongoCheckoutReady,startPayMongoCheckout} from "@/lib/payments/paymongo";
+import {checkoutReady,startCheckout} from "@/lib/payments/checkout";
 type Checkout={order_id:string;amount_centavos:number;edition_title:string;status?:string};
 async function pay(order:Checkout){
  let url:string;
  try {
-   const session=await startPayMongoCheckout({orderId:order.order_id,amountCentavos:order.amount_centavos,label:order.edition_title,returnPath:"/portal/orders"});url=session.checkoutUrl;
+   const session=await startCheckout({orderId:order.order_id,amountCentavos:order.amount_centavos,label:order.edition_title,returnPath:"/portal/orders"});url=session.checkoutUrl;
  } catch {redirect("/portal/orders?notice=pending");}
  redirect(url);
 }
 async function canPay(){
- if(!payMongoCheckoutReady()) return false;
+ if(!checkoutReady()) return false;
  // The V2 offer is Philippine-only. Production ingress supplies the country header.
  return process.env.VERCEL_ENV!=="production" || (await headers()).get("x-vercel-ip-country")==="PH";
 }
