@@ -65,8 +65,8 @@ end $$;
 create function book_sales.print_remedy_gate() returns trigger language plpgsql security definer set search_path='' as $$
 declare p book_sales.print_remedy_proposal; v book_sales.print_remedy_review; candidate uuid;
 begin
- perform 1 from book_sales.orders where order_id=new.order_id for update;
  if not exists(select 1 from book_sales.payments x join book_sales.orders o on o.order_id=x.order_id join book_sales.editions e on e.edition_id=o.edition_id where x.order_id=new.order_id and x.provider=new.provider and x.charge=new.charge and x.outcome='committed' and e.format='print') then return new;end if;
+ perform 1 from book_sales.orders where order_id=new.order_id for update;
  select * into p from book_sales.print_remedy_proposal where order_id=new.order_id;
  select r.id into candidate from book_sales.support_request r where r.order_id=new.order_id and book_sales.print_remedy_snapshot(r.id) is not null;
  if p.id is not null or candidate is not null then
