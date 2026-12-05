@@ -8,7 +8,7 @@ export default async function BookOffers({search="",page=1,path="/portal"}:{sear
  const entries=result.data as BookOffer[];
  const href=(n:number)=>path+"?"+new URLSearchParams({q:search,booksPage:String(n)});
  return <section className="sr-card"><h2>Volumes for sale</h2>
- {entries.length ? <ul className="sr-list">{entries.slice(0,24).map(e=><li key={e.edition_id} className="sr-list-item">
+ {entries.length ? <ul className="sr-list edition-shelf">{entries.slice(0,24).map(e=><li key={e.edition_id} className="sr-list-item">
   <div><Link className="sr-link" href={'/portal/books/'+e.edition_id}>{e.title} · Volume {e.volume_number}</Link>
   <small>{e.format==="digital"?"Digital edition":"Printed edition"} · {price(e.item_net+e.unit_tax)}{e.shipping>0?" + "+price(e.shipping)+" delivery":""}</small></div>
  </li>)}</ul> : <p>{search?"No book offers match this search.":"No editions are currently on sale."}</p>}

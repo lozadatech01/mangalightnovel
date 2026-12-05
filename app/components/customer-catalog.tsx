@@ -26,13 +26,13 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
   const pageHref = (pageNumber: number) => "/portal?" + new URLSearchParams({ q: search, page: String(pageNumber) });
 
 
-  return <main className="sr-shell sp-panel press-library" data-dept={departmentId}>
+  return <main className="sr-shell sp-panel press-library reader-browse" data-dept={departmentId}>
     <header className="sr-top">
       <div><div className="press-wordmark">Loxada <i>Ink</i></div><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
       
     </header>
     <BookNavigation current="Browse"/>
-    <CustomerActivity/>
+    <div className="reader-catalog"><CustomerActivity/><div className="reader-shelves">
     <BookOffers search={search} page={pageNumber(booksPage)}/>
     <section className="sr-card" aria-labelledby="browse">
       <h2 id="browse">{catalogConfig.label}</h2>
@@ -52,6 +52,6 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
         <span>Page {current}</span>
         {canAdvance ? <Link href={pageHref(current + 1)}>Next</Link> : null}
       </nav> : null}
-    </section>
+    </section></div></div>
   </main>;
 }
