@@ -1,4 +1,5 @@
 import CustomerActivity from "./customer-activity";
+import SchoolSamples from "./school-samples";
 import BookOffers from "./book-offers";
 import BookNavigation from "./book-navigation";
 import {pageNumber} from "@/lib/books/model";
@@ -34,6 +35,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
     <BookNavigation current="Browse"/>
     <div className="reader-catalog"><CustomerActivity/><div className="reader-shelves">
     <BookOffers search={search} page={pageNumber(booksPage)}/>
+    {current===1&&<SchoolSamples search={search}/>}
     <section className="sr-card" aria-labelledby="browse">
       <h2 id="browse">{catalogConfig.label}</h2>
       <Form action="/portal" className="sr-filter">
