@@ -68,9 +68,9 @@ export function contributors(source:ReturnType<typeof cube>,dept:Dept,months:str
  for(const month of [previous,current])for(const r of source.index.get(month)?.rows??[])if((!member||r[config[dept].id]===member)&&(!format||r.format===format))ids.add(r[config[dept].id] as string);
  const rows:{id:string;before:bigint;after:bigint;delta:bigint}[]=[];
  for(const id of ids){const a=amount(source,dept,[previous],metric,id,format),b=amount(source,dept,[current],metric,id,format);if(typeof a!=="bigint"||typeof b!=="bigint")return null;rows.push({id,before:a,after:b,delta:b-a});}
- const total=after-before;if(rows.reduce((s,r)=>s+r.delta,0n)!==total)return null;
- const abs=(v:bigint)=>v<0n?-v:v;
- const changed=rows.filter(r=>r.delta!==0n).sort((a,b)=>abs(a.delta)>abs(b.delta)?-1:abs(a.delta)<abs(b.delta)?1:a.id.localeCompare(b.id));
- const top=changed.slice(0,5),other=changed.slice(5).reduce((s,r)=>s+r.delta,0n);
+ const total=after-before;if(rows.reduce((s,r)=>s+r.delta,BigInt(0))!==total)return null;
+ const abs=(v:bigint)=>v<BigInt(0)?-v:v;
+ const changed=rows.filter(r=>r.delta!==BigInt(0)).sort((a,b)=>abs(a.delta)>abs(b.delta)?-1:abs(a.delta)<abs(b.delta)?1:a.id.localeCompare(b.id));
+ const top=changed.slice(0,5),other=changed.slice(5).reduce((s,r)=>s+r.delta,BigInt(0));
  return {previous,current,before,after,total,top,other,otherCount:Math.max(0,changed.length-5)};
 }

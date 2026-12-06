@@ -25,7 +25,7 @@ export default async function FinanceCube({dept,query:q}:{dept:Dept;query:Query}
  const cell=(m:string[],id="")=>value(source,dept,m,metric,id||member,format);
  const timeHead=(k:string,days:string[])=>level==="month"?k:<Link href={href({level:level==="year"?"quarter":"month",from:days[0],to:days.at(-1)!})}>{k} ↗</Link>;
  const change=contributors(source,dept,selected,metric,member,format);
- const signed=(n:bigint)=>(n>0n?"+":"")+formatAmount(n,metric);
+ const signed=(n:bigint)=>(n>BigInt(0)?"+":"")+formatAmount(n,metric);
  const memberHead=(id:string)=><Link href={href({member:id})}>{source.members.get(id)??id}</Link>;
  return <main className={"finance-cube "+dept}><header><p className="fc-kicker">APPROVED FINANCIAL EVIDENCE</p><h1>{dept==="manga"?"Edition sales analysis":dept==="anime"?"Subscription revenue analysis":"Merchandise sales analysis"}</h1><p>Six closed Manila months · same release evidence used for HQ reporting.</p><p><Link href={dept==="manga"?"/admin/intelligence":"/admin/reports"}>Back to intelligence</Link> · <Link href="/admin/reporting">Reporting periods</Link></p></header>
  {error&&<p role="alert">The report service is unavailable.</p>}
