@@ -18,11 +18,18 @@ async function canPay(){
  return process.env.VERCEL_ENV!=="production" || (await headers()).get("x-vercel-ip-country")==="PH";
 }
 export async function checkout(form:FormData){
- const {user,account}=await requirePortal();
+ const {user,account,db:sessionDb}=await requirePortal();
  if(account.account_type!=="reader") redirect("/portal");
- if(!await canPay()) redirect("/portal/orders?notice=unavailable");
  const edition=String(form.get("edition")??"");
  const order=String(form.get("order")??"");
+ const school=form.get("school")==="yes";
+ if(school){
+  const r=await sessionDb.rpc("book_school_checkout",{p_order:order,p_edition:edition,p_qty:Number(form.get("qty")),p_quote:Number(form.get("revision"))});
+  redirect(r.error||!r.data?"/portal/orders?notice=changed":"/portal/orders");
+ }
+ if(!await canPay()) redirect("/portal/orders?notice=unavailable");
+ const offer=await createAdminClient()?.rpc("book_offer",{p_edition:edition});
+ if(offer?.error||!offer?.data||offer.data.school_demo) redirect("/portal/orders?notice=unavailable");
  const format=form.get("format");
  const ship=format==="print"?Object.fromEntries(["first","last","line","city","province","postal","phone"].map(k=>[k,String(form.get(k)??"").trim()])):null;
  const db=createAdminClient();
