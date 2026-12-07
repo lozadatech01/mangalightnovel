@@ -11,12 +11,12 @@ export default async function ChapterForms({reader,item,revision,current}:{reade
  const [status,result]=await Promise.all([owned.rpc("book_supplier_digital_status",{p_item:item,p_revision:revision}),current?db?.rpc("supplier_chapter_deliveries",{p_actor:reader,p_item:item}):undefined]);
  const w:Status|null=!status.error&&status.data&&typeof status.data.state==="string"?status.data:null;
  const rows=current&&result&&!result.error&&Array.isArray(result.data)?result.data as Permit[]:null;
- return <>{w?<section className="sr-card"><h3>Volume {w.volume} · Digital publication</h3><p role="status">{states[w.state]??"Status unavailable"}</p><p>{w.received_pages}/{w.expected_pages} pages · {w.chapters} chapters</p>{w.edition_id&&w.sale_from&&w.sale_until&&<p>Sale period: {date(w.sale_from)} – {date(w.sale_until)}</p>}</section>:null}
+ return <>{w?<section className="sr-card"><h3>Volume {w.volume} · Digital publication</h3><p role="status">{states[w.state]??"Status unavailable"}</p><p>{w.received_pages}/{w.expected_pages} pages · {w.chapters} chapters</p>{w.expected_pages>0&&<progress aria-label="Volume delivery progress" value={w.received_pages} max={w.expected_pages}/>}{w.edition_id&&w.sale_from&&w.sale_until&&<p>Sale period: {date(w.sale_from)} – {date(w.sale_until)}</p>}</section>:null}
  {current&&!rows?<p>Chapter delivery permissions are unavailable.</p>:current&&rows?.length===0&&!w?<p>There is no open chapter delivery permission for this submission.</p>:null}
  {(rows??[]).map(p=>{
    const missing=Array.from({length:p.page_count},(_,i)=>i+1).filter(n=>!p.received.includes(n));
    return <section key={p.id} className="sr-card"><h3>Chapter {p.unit_position} pages</h3>
-   <p>{p.received.length} of {p.page_count} received</p>
+   <p>{p.received.length} of {p.page_count} received</p><progress aria-label="Chapter delivery progress" value={p.received.length} max={p.page_count}/><details><summary>Page checklist ({missing.length} missing)</summary><p>{p.received.length?"Received: "+p.received.slice().sort((a,b)=>a-b).join(", "):"No pages received yet."}</p><p>{missing.length?"Still needed: "+missing.join(", "):"All expected pages received."}</p></details>
    {missing.length>0 && <form action={stagePage} className="sr-form">
    <input type="hidden" name="item" value={item}/><input type="hidden" name="delivery" value={p.id}/>
    <label>Page number<select name="page">{missing.map(n=><option key={n}>{n}</option>)}</select></label>

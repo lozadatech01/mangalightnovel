@@ -3,6 +3,7 @@
 import CreatorRightsFields from "./creator-rights-fields";
 import { creatorTextLimit, decodeRights, readRights } from "@/lib/portal/creator-intake";
 import { useActionState, useId, useState } from "react";
+import {useFormHistory} from "@/lib/portal/form-history";
 import { saveSupplyWork } from "@/app/actions/supply-work";
 import { displayValue, supplyFieldsForStep, type CreatorTitleStep, type SupplyProfile, type Values } from "@/lib/portal/supply-model";
 
@@ -24,7 +25,9 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
   const [missing,setMissing]=useState(initialMissing);
   const titleLimit = titleStep ? Math.max(creatorTextLimit, title.length) : 160;
 
-  return <form className="sp-form" action={action} key={result.reset} onChange={e=>{const data=new FormData(e.currentTarget);setMissing(required.filter(f=>!String(data.get(f.key)??"").trim()).map(f=>f.label));}}>
+  const updateMissing=(form:HTMLFormElement)=>{const data=new FormData(form);setMissing(required.filter(f=>!String(data.get(f.key)??"").trim()).map(f=>f.label));};
+  const history=useFormHistory(["title",...supplyFieldsForStep(profile.fields,titleStep).filter(f=>titleStep!=="rights"||f.key==="claim_evidence").map(f=>f.key)],updateMissing);
+  return <form className="sp-form" ref={history.ref} action={action} key={result.reset} onFocusCapture={e=>history.begin(e.currentTarget)} onChange={e=>{updateMissing(e.currentTarget);history.record(e.currentTarget);}} onSubmit={()=>history.clear()}>
     <input type="hidden" name="item" value={item} />
     <input type="hidden" name="invitation" value={invitation ?? ""} />
     <input type="hidden" name="expected" value={revision} />
@@ -63,6 +66,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
         : <div key={field.key}>{control}</div>;
     })}
     {titleStep!=="rights"&&required.length>0&&<p role="status">{required.length-missing.length} of {required.length} required details entered. {missing.length?"Still needed: "+missing.join(", "):"Ready for validation when you submit."}</p>}
+    {titleStep!=="rights"&&<div className="sr-actions"><button type="button" disabled={saving||!history.undo} onClick={()=>history.step(-1)}>Undo edit</button><button type="button" disabled={saving||!history.redo} onClick={()=>history.step(1)}>Redo edit</button><small>Unsaved field changes only; saved revisions are not altered.</small></div>}
     <div className="sr-actions">
       <button name="intent" value="draft" disabled={saving}>{saving ? "Saving…" : titleStep === "details" ? "Save and continue" : "Save draft"}</button>
       {canSubmit && titleStep !== "details" ? <button name="intent" value="submit" disabled={saving}>Submit for review</button> : null}

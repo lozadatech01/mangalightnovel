@@ -1,3 +1,4 @@
+import SavedItems,{SaveItem} from "./saved-items";
 import CustomerActivity from "./customer-activity";
 import SchoolSamples from "./school-samples";
 import BookOffers from "./book-offers";
@@ -40,7 +41,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
         {search ? <Link className="sr-link" href="/portal">Clear search</Link> : null}
       </Form></section><SearchHistory key={id} account={id} query={search}/>
     <div className="reader-catalog"><CustomerActivity/><div className="reader-shelves">
-    <BookOffers search={search} page={pageNumber(booksPage)}/>
+    <SavedItems key={id} account={id} heading="Reading list" kinds={["book","chapter"]}/><BookOffers account={id} search={search} page={pageNumber(booksPage)}/>
     {current===1&&<SchoolSamples search={search}/>}
     <section className="sr-card" aria-labelledby="browse">
       <h2 id="browse">{catalogConfig.label}</h2>
@@ -50,6 +51,7 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
       <ul className="sr-list">{items.map(entry => <li key={entry.id} className="sr-list-item">
         <div><strong><Link className="sr-link" href={`/portal/read/${entry.id}`}>{entry.title}</Link></strong><small>{entry.label}{entry.price !== undefined ? " · " + pesos.format(entry.price/100) : ""}</small></div>
 
+        <SaveItem account={id} kind="chapter" id={entry.id} title={entry.title} label={entry.label}/>
       </li>)}</ul>
       {data && (current > 1 || canAdvance) ? <nav className="sr-pages" aria-label="Catalog pages">
         {current > 1 ? <Link href={pageHref(current - 1)}>Previous</Link> : null}
