@@ -4,6 +4,7 @@ import BookOffers from "./book-offers";
 import BookNavigation from "./book-navigation";
 import {pageNumber} from "@/lib/books/model";
 import Form from "next/form";
+import SearchHistory from "./search-history";
 import Link from "next/link";
 import { departmentId } from "@/lib/portal/config";
 import { catalogConfig } from "@/lib/portal/customer-config";
@@ -33,16 +34,17 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
       
     </header>
     <BookNavigation current="Browse"/>
+<section className="sr-card" aria-label="Find books">      <Form action="/portal" className="sr-filter">
+        <label>Search by title<input type="search" name="q" defaultValue={search} maxLength={100} /></label>
+        <button type="submit">Search</button>
+        {search ? <Link className="sr-link" href="/portal">Clear search</Link> : null}
+      </Form></section><SearchHistory key={id} account={id} query={search}/>
     <div className="reader-catalog"><CustomerActivity/><div className="reader-shelves">
     <BookOffers search={search} page={pageNumber(booksPage)}/>
     {current===1&&<SchoolSamples search={search}/>}
     <section className="sr-card" aria-labelledby="browse">
       <h2 id="browse">{catalogConfig.label}</h2>
-      <Form action="/portal" className="sr-filter">
-        <label>Search by title<input type="search" name="q" defaultValue={search} maxLength={100} /></label>
-        <button type="submit">Search</button>
-        {search ? <Link className="sr-link" href="/portal">Clear search</Link> : null}
-      </Form>
+
       {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
         : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}
       <ul className="sr-list">{items.map(entry => <li key={entry.id} className="sr-list-item">

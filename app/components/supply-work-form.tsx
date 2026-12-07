@@ -2,7 +2,7 @@
 
 import CreatorRightsFields from "./creator-rights-fields";
 import { creatorTextLimit, decodeRights, readRights } from "@/lib/portal/creator-intake";
-import { useActionState, useId } from "react";
+import { useActionState, useId, useState } from "react";
 import { saveSupplyWork } from "@/app/actions/supply-work";
 import { displayValue, supplyFieldsForStep, type CreatorTitleStep, type SupplyProfile, type Values } from "@/lib/portal/supply-model";
 
@@ -19,9 +19,12 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
   const [result, action, saving] = useActionState(saveSupplyWork, { error: "" });
   const helpId = useId();
   const savedRights = readRights(values);
+  const required=supplyFieldsForStep(profile.fields,titleStep).filter(f=>f.required&&(titleStep!=="rights"||f.key==="claim_evidence"));
+  const initialMissing=required.filter(f=>!displayValue(f,values[f.key]).trim()).map(f=>f.label);
+  const [missing,setMissing]=useState(initialMissing);
   const titleLimit = titleStep ? Math.max(creatorTextLimit, title.length) : 160;
 
-  return <form className="sp-form" action={action} key={result.reset}>
+  return <form className="sp-form" action={action} key={result.reset} onChange={e=>{const data=new FormData(e.currentTarget);setMissing(required.filter(f=>!String(data.get(f.key)??"").trim()).map(f=>f.label));}}>
     <input type="hidden" name="item" value={item} />
     <input type="hidden" name="invitation" value={invitation ?? ""} />
     <input type="hidden" name="expected" value={revision} />
@@ -59,6 +62,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
           </details>
         : <div key={field.key}>{control}</div>;
     })}
+    {titleStep!=="rights"&&required.length>0&&<p role="status">{required.length-missing.length} of {required.length} required details entered. {missing.length?"Still needed: "+missing.join(", "):"Ready for validation when you submit."}</p>}
     <div className="sr-actions">
       <button name="intent" value="draft" disabled={saving}>{saving ? "Saving…" : titleStep === "details" ? "Save and continue" : "Save draft"}</button>
       {canSubmit && titleStep !== "details" ? <button name="intent" value="submit" disabled={saving}>Submit for review</button> : null}
