@@ -1,5 +1,7 @@
 import ChapterForms from "./chapters/forms";
 import AuthorDraft from "./chapters/draft";
+import {ArrowLeft,Check,LockKeyhole} from "lucide-react";
+import "./title-workspace.css";
 import "@/app/components/supplier-workdesk.css";
 import { applicationStep } from "@/lib/portal/supplier-panel-state";
 import { randomUUID } from "node:crypto";
@@ -56,8 +58,8 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
   const notice = params.notice === "draft" ? "Draft saved." : params.notice === "submit" ? profile.receipt + "." : null;
 
   return (
-    <main className="sr-shell sp-panel" data-dept={departmentId}>
-      <SupplierPanelHeader current="supply" displayName={account.display_name} accountType={account.account_type} title={title} />
+    <main className={"sr-shell sp-panel"+(creator&&item?" author-title-workspace":"")} data-dept={departmentId}>
+      {!(creator&&item)&&<SupplierPanelHeader current="supply" displayName={account.display_name} accountType={account.account_type} title={title} />}
       {!itemId && !start && application.data?.status!=="verified" && <section className="sr-card"><h2>{step.label}</h2>
         <p>{step.next}</p><Link className="sr-link" href="/portal/application">{step.action}</Link></section>}
       {!work ? <p role="alert" className="sr-alert">Supplier work is temporarily unavailable. <Link href={panel}>Retry</Link></p>
@@ -66,20 +68,15 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
           {work.hasApplication && !canSubmit && !profile.invited ? <p className="sr-alert">You can save drafts. Department staff must verify your supply qualification before you can submit.</p> : null}
           {itemId && !item ? <p className="sr-alert">This version is unavailable. <Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link></p> : null}
           {!itemId && requestedInvite && !invitation ? <p className="sr-alert">This invitation is unavailable.</p> : null}
-          {item ? <section className="sr-card">
-            <Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link>
-            <h2 className="mt-3">{item.title}</h2>
-            <p className="sr-note">{item.state==="draft"?"Private draft":"Rights submitted"} · Version {item.revision}</p>
+          {item ? <section className={creator?"author-title-frame":"sr-card"}>
+            {creator?<header className="author-title-head"><Link className="author-back" href={panel}><ArrowLeft size={16} aria-hidden="true"/> My titles</Link><div className="author-title-line"><h1>{item.title}</h1><span className="author-state"><LockKeyhole size={14} aria-hidden="true"/>{item.state==="draft"?"Private draft":"Submitted"}</span></div></header>:<><Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link><h2 className="mt-3">{item.title}</h2><p className="sr-note">{supplyLabel(item.state)} · Version {item.revision}</p></>}
             {params.asset==="saved" ? <p role="status">Page received.</p> : params.asset==="invalid" ? <p role="alert">Page could not be saved. Check the file and selected page.</p> : null}
             {typeof params.prepared==="string"&&/^\d{1,2}$/.test(params.prepared)&&<p role="status">{Number(params.prepared)>0?params.prepared+" prepared page(s) delivered. Use Send prepared pages again if more remain.":"No matching undelivered prepared pages were found."}</p>}
             {params.prepared==="error"&&<p role="alert">Could not deliver the prepared pages. Check that permission is current and retry.</p>}
             {item.state==="submitted"&&!creator ? <ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision}/> : null}
             {item.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {item.feedback}</p> : null}
-            {currentCreator&&<nav className="sp-nav sp-subnav mt-4" aria-label="Title workspace">
-              <Link href={panel+"?item="+item.id+"&section=details"} aria-current={!deliveryStep&&!contentStep&&titleStep==="details"?"page":undefined}>1. Details</Link>
-              <Link href={panel+"?item="+item.id+"&section=content"} aria-current={contentStep?"page":undefined}>2. Content</Link>
-              <Link href={panel+"?item="+item.id+"&section=rights"} aria-current={!deliveryStep&&!contentStep&&titleStep==="rights"?"page":undefined}>3. Publishing rights</Link>
-              {item.state==="submitted"&&<Link href={panel+"?item="+item.id+"&section=delivery"} aria-current={deliveryStep?"page":undefined}>4. Delivery &amp; release</Link>}
+            {currentCreator&&<nav className="author-steps" aria-label="Title preparation steps">
+              {([{label:"Details",section:"details",active:!deliveryStep&&!contentStep&&titleStep==="details",complete:contentStep||titleStep==="rights"||deliveryStep},{label:"Content",section:"content",active:contentStep,complete:false},{label:"Publishing rights",section:"rights",active:!deliveryStep&&!contentStep&&titleStep==="rights",complete:item.state==="submitted"},{label:"Delivery & release",section:"delivery",active:deliveryStep,complete:false}]).map((s,i)=>s.section==="delivery"&&item.state==="draft"?<span key={s.section} className="author-step locked"><LockKeyhole size={16} aria-hidden="true"/><span>{s.label}</span><small>After review</small></span>:<Link key={s.section} className={"author-step"+(s.active?" active":"")} href={panel+"?item="+item.id+"&section="+s.section} aria-current={s.active?"step":undefined}><span className="author-step-number">{s.complete&&!s.active?<Check size={15} aria-hidden="true"/>:i+1}</span><span>{s.label}</span>{s.active&&<small>Current step</small>}</Link>)}
             </nav>}
             {deliveryStep?<><ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision} creator={true}/>{editable&&<details><summary>Need to revise this submission?</summary><p>Creating a new draft does not alter the previous submission or already delivered pages. Any changed release must go through review.</p><Link className="sr-link" href={panel+"?item="+item.id+"&section=details&revise=yes"}>Create a new draft revision</Link></details>}</>:currentCreator&&contentStep?<AuthorDraft actor={user.id} item={item} params={params}/>:editable && (item.state === "draft" || params.revise === "yes") ? <>
               {item.state === "submitted" ? <p>Save a new version. The submitted version stays in the department’s review history.</p> : null}
@@ -101,8 +98,8 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               {item.revision !== item.head ? <Link className="sr-link" href={`${panel}?item=${item.id}`}>Open latest version</Link> : null}
               {!item.writable ? <p className="sr-note">This invitation is no longer open to changes.</p> : null}
             </>}
-            <details className="mt-4">
-              <summary>Version history</summary>
+            <details className={creator?"author-history":"mt-4"}>
+              <summary>Version history {creator&&<small>· Version {item.revision}</small>}</summary>
               <ul className="sr-list">{item.versions.map(version => <li key={version.revision}>
                 <Link className="sr-link" href={`${panel}?item=${item.id}&version=${version.revision}`}>
                   Version {version.revision} · {supplyLabel(version.state)}
