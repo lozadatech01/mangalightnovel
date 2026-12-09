@@ -34,7 +34,7 @@ export default async function AuthorDraft({actor,item,params}:{actor:string;item
  <header className="draft-heading"><div><h2 id="draft-title">Content studio</h2><p>{edit?"Prepare your manuscript privately.":"Review your prepared manuscript."}</p></div><span className="draft-private"><LockKeyhole size={15} aria-hidden="true"/>{edit?"Only you can see this":"Read only"}</span></header>
  {notice&&<p role={success?"status":"alert"} className={"draft-notice"+(success?" success":"")}>{success&&<CheckCircle2 size={18} aria-hidden="true"/>}{notice}</p>}
  {!supported?<div><p>Choose manga page images or light-novel text in Details.</p><Link className="draft-secondary" href={"/portal/supply?item="+item.id+(item.state==="submitted"?"&revise=yes":"")}>Edit title details</Link></div>:!w?<p role="alert">Private content is unavailable. <Link href={base}>Retry</Link>.</p>:<>
- {edit&&<ManuscriptImporter key={[item.id,w.head,volume,chapter,w.pages.join(","),params.imported??""].join("/")} item={item.id} head={w.head} volume={volume} chapter={chapter} kind={w.kind} lastPage={Math.max(0,...w.pages)} totalSaved={total}/>}
+ {edit&&<ManuscriptImporter key={[item.id,w.head,volume,chapter,params.imported??""].join("/")} item={item.id} head={w.head} volume={volume} chapter={chapter} kind={w.kind} lastPage={Math.max(0,...w.pages)} totalSaved={total}/>}
  <div className="draft-studio">
   <aside className="draft-navigator" aria-label="Manuscript structure">
    <div className="draft-nav-head"><BookOpen size={20} aria-hidden="true"/><div><strong>Manuscript</strong><small>{total} saved {total===1?"page":"pages"}</small></div></div>

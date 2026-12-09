@@ -30,7 +30,7 @@ async function pdf(file:File,kind:"MANGA"|"LIGHT_NOVEL",progress:(n:number,total
  const lib=await import("pdfjs-dist");
  lib.GlobalWorkerOptions.workerSrc="/pdf-import/build/pdf.worker.mjs";
  Object.assign(lib.GlobalWorkerOptions,{rendererSrc:"/pdf-import/build/pdf.renderer.mjs"});
- const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),isEvalSupported:false,enableXfa:false,cMapUrl:location.origin+"/pdf-import/cmaps/",cMapPacked:true,standardFontDataUrl:location.origin+"/pdf-import/standard_fonts/",wasmUrl:location.origin+"/pdf-import/wasm/",maxImageSize:16000000,stopAtErrors:true});
+ const task=lib.getDocument({data:new Uint8Array(await file.arrayBuffer()),enableXfa:false,cMapUrl:location.origin+"/pdf-import/cmaps/",cMapPacked:true,standardFontDataUrl:location.origin+"/pdf-import/standard_fonts/",wasmUrl:location.origin+"/pdf-import/wasm/",maxImageSize:16000000,stopAtErrors:true});
  try{
   const doc=await task.promise;
   if(doc.numPages<1||doc.numPages>MAX_IMPORT_PAGES)throw Error("Choose a PDF of up to 100 pages.");
