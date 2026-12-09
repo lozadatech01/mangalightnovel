@@ -45,6 +45,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
   const creator = account.account_type === "creator";
   const canSubmit = creator || Boolean(work?.qualified);
   const contentStep = creator && params.section==="content";
+  const deliveryStep=creator&&item?.state==="submitted"&&(params.section==="delivery"||(!params.section&&params.revise!=="yes"));
   const titleStep = creator ? params.section === "rights" ? "rights" : "details" : undefined;
   const editable = work?.hasApplication && item?.writable && item.revision === item.head;
 
@@ -70,16 +71,17 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
             <h2 className="mt-3">{item.title}</h2>
             <p className="sr-note">{item.state==="draft"?"Private draft":"Rights submitted"} · Version {item.revision}</p>
             {params.asset==="saved" ? <p role="status">Page received.</p> : params.asset==="invalid" ? <p role="alert">Page could not be saved. Check the file and selected page.</p> : null}
-            {typeof params.prepared==="string"&&/^\\d{1,2}$/.test(params.prepared)&&<p role="status">{Number(params.prepared)>0?params.prepared+" prepared page(s) delivered. Use Send prepared pages again if more remain.":"No matching undelivered prepared pages were found."}</p>}
+            {typeof params.prepared==="string"&&/^\d{1,2}$/.test(params.prepared)&&<p role="status">{Number(params.prepared)>0?params.prepared+" prepared page(s) delivered. Use Send prepared pages again if more remain.":"No matching undelivered prepared pages were found."}</p>}
             {params.prepared==="error"&&<p role="alert">Could not deliver the prepared pages. Check that permission is current and retry.</p>}
-            {item.state==="submitted"&&!contentStep ? <ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision} creator={creator}/> : null}
+            {item.state==="submitted"&&!creator ? <ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision}/> : null}
             {item.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {item.feedback}</p> : null}
             {currentCreator&&<nav className="sp-nav sp-subnav mt-4" aria-label="Title workspace">
-              <Link href={panel+"?item="+item.id+(item.state==="draft"?"":"&revise=yes")} aria-current={!contentStep&&titleStep==="details"?"page":undefined}>1. Details</Link>
+              <Link href={panel+"?item="+item.id+"&section=details"} aria-current={!deliveryStep&&!contentStep&&titleStep==="details"?"page":undefined}>1. Details</Link>
               <Link href={panel+"?item="+item.id+"&section=content"} aria-current={contentStep?"page":undefined}>2. Content</Link>
-              <Link href={panel+"?item="+item.id+"&section=rights"+(item.state==="draft"?"":"&revise=yes")} aria-current={!contentStep&&titleStep==="rights"?"page":undefined}>3. Publishing rights</Link>
+              <Link href={panel+"?item="+item.id+"&section=rights"} aria-current={!deliveryStep&&!contentStep&&titleStep==="rights"?"page":undefined}>3. Publishing rights</Link>
+              {item.state==="submitted"&&<Link href={panel+"?item="+item.id+"&section=delivery"} aria-current={deliveryStep?"page":undefined}>4. Delivery &amp; release</Link>}
             </nav>}
-            {currentCreator&&contentStep?<AuthorDraft actor={user.id} item={item} params={params}/>:editable && (item.state === "draft" || params.revise === "yes") ? <>
+            {deliveryStep?<><ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision} creator={true}/>{editable&&<details><summary>Need to revise this submission?</summary><p>Creating a new draft does not alter the previous submission or already delivered pages. Any changed release must go through review.</p><Link className="sr-link" href={panel+"?item="+item.id+"&section=details&revise=yes"}>Create a new draft revision</Link></details>}</>:currentCreator&&contentStep?<AuthorDraft actor={user.id} item={item} params={params}/>:editable && (item.state === "draft" || params.revise === "yes") ? <>
               {item.state === "submitted" ? <p>Save a new version. The submitted version stays in the department’s review history.</p> : null}
               {titleStep ? <>
                 
@@ -91,10 +93,11 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               <SupplyForm key={item.id + "/" + item.revision + "/" + titleStep} profile={profile} item={item.id} invitation={item.invitation}
                 revision={item.head} title={item.title} values={item.fields} canSubmit={canSubmit} titleStep={titleStep} />
             </> : <>
-              <dl className="sr-facts">{profile.fields.flatMap(field => item.fields[field.key] === undefined ? [] : [
+              {creator&&<p className="sr-note">Read only · Submitted version</p>}
+              <dl className="sr-facts">{(creator?supplyFieldsForStep(profile.fields,titleStep):profile.fields).flatMap(field => item.fields[field.key] === undefined ? [] : [
                 <div key={field.key}><dt>{field.label}</dt><dd className="sp-statement">{field.choices?.[String(item.fields[field.key])] ?? displayValue(field, item.fields[field.key])}</dd></div>,
               ])}</dl>
-              {editable ? <Link className="sr-link" href={`${panel}?item=${item.id}&revise=yes`}>Prepare a new version</Link> : null}
+              {editable ? <Link className="sr-link" href={`${panel}?item=${item.id}&revise=yes${creator?"&section="+titleStep:""}`}>Create a new draft revision</Link> : null}
               {item.revision !== item.head ? <Link className="sr-link" href={`${panel}?item=${item.id}`}>Open latest version</Link> : null}
               {!item.writable ? <p className="sr-note">This invitation is no longer open to changes.</p> : null}
             </>}

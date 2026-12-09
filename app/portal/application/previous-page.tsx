@@ -1,5 +1,6 @@
 import {redirect} from "next/navigation";
 import Link from "@/app/components/workspace-link";
+import RefreshApplication from "./refresh-application";
 import {CheckCircle2,Clock3,AlertCircle,LockKeyhole,PencilLine,ArrowRight,MessageCircle} from "lucide-react";
 import "./application.css";
 import SupplierPanelHeader from "@/app/components/supplier-panel-header";
@@ -33,7 +34,7 @@ export default async function SupplierApplicationPage({searchParams}:{searchPara
  const StatusIcon=verified?CheckCircle2:pending?Clock3:step.editable?PencilLine:AlertCircle;
  return <main className="sr-shell sp-panel application-workspace" data-dept={departmentId}>
   <SupplierPanelHeader current="application" displayName={account.display_name} accountType={kind}
-   canMessage={!!conversation.data} title={kind==="creator"?"Author application":"Publisher application"} description={step.editable?"One-time author onboarding. Complete your details for editorial review.":"View your qualification record and the department’s decision."}/>
+   canMessage={!!conversation.data} title={kind==="creator"?"Author application":"Publisher application"} description={step.editable?"Complete your one-time supplier onboarding for editorial review.":"View your qualification record and the department’s decision."}/>
   {p.error?<p className="sr-alert" role="alert">{Object.hasOwn(errors,p.error)?errors[p.error]:"The application could not be updated."}</p>:null}
   {p.notice==="submitted"?<p className="sr-alert" role="status">Application submitted. The department will review it.</p>:null}
   <div className="application-stack">
@@ -41,7 +42,7 @@ export default async function SupplierApplicationPage({searchParams}:{searchPara
     <div className="application-status-main"><StatusIcon className="application-status-icon" size={26} aria-hidden="true"/><div><p className="application-eyebrow">Application status</p><h2 id="application-status-title">{step.label}</h2><p>{verified?"No further application action is required.":step.next}</p></div></div>
     {!verified&&kind==="creator"&&<div className="application-mode">1. Account confirmed · 2. Author details · 3. Editorial approval</div>}
     {verified&&<div className="application-actions"><Link className="application-primary" href="/portal/supply">Go to my titles <ArrowRight size={18} aria-hidden="true"/></Link>{conversation.data&&<Link className="application-secondary" href="/portal/messages"><MessageCircle size={18} aria-hidden="true"/> Message editorial team</Link>}</div>}
-    {!verified&&!step.editable&&!result.error&&conversation.data&&<div className="application-actions"><Link className="application-secondary" href="/portal/messages"><MessageCircle size={18} aria-hidden="true"/> Message editorial team</Link></div>}
+    {!verified&&!step.editable&&!result.error&&<div className="application-actions">{pending&&<RefreshApplication/>}{conversation.data&&<Link className="application-secondary" href="/portal/messages"><MessageCircle size={18} aria-hidden="true"/> Message editorial team</Link>}</div>}
     {result.error&&<p role="alert">Your application could not be loaded. <Link className="sr-link" href="/portal/application">Try again</Link>.</p>}
    </section>
    {app?.reviewer_feedback&&<section className="application-feedback" aria-labelledby="application-feedback-title"><h2 id="application-feedback-title">Editorial feedback</h2><p className="sp-statement">{app.reviewer_feedback}</p></section>}

@@ -41,6 +41,7 @@ export default function CreatorRightsFields({ initial, saved }: { initial: Right
         {Object.entries(territories).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
       </select>
     </label>
+    <p className="sr-note">Digital release currently supports worldwide web rights only. If you select Philippines, editorial staff may review your request, but that scope cannot use the current digital delivery route. Choose only rights you actually control.</p>
     <details open={Boolean(draft.from || draft.until)}>
       <summary>Set publication dates (optional)</summary>
       <div className="mt-3 space-y-2">
