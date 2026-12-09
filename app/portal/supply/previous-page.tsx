@@ -1,4 +1,5 @@
 import ChapterForms from "./chapters/forms";
+import "@/app/components/supplier-workdesk.css";
 import { applicationStep } from "@/lib/portal/supplier-panel-state";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
@@ -108,7 +109,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               canSubmit={canSubmit} titleStep={creator ? "details" : undefined} />
           </section> : <section className="sr-card">
             <h2>Your titles</h2>
-            {!profile.invited && work.hasApplication ? <Link className="sr-link" href={panel + "?start=yes"}>Add a title</Link> : null}
+            {!profile.invited && work.hasApplication ? <Link className="supplier-create-title" href={panel + "?start=yes"}>+ Add a title</Link> : null}
             {profile.invited ? <>
               <h3 className="mt-3">Open invitations</h3>
               {work.invitations.length ? <ul className="sr-list">{work.invitations.map(entry => <li className="sr-list-item" key={entry.id}>
@@ -117,7 +118,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               </li>)}</ul> : <p>No open invitations. Proposals require a department invitation for an approved brief.</p>}
             </> : null}
 
-            {work.items.length ? <SupplyRecordList items={work.items}/> : <p>You haven’t saved any records yet.</p>}
+            {work.items.length ? <SupplyRecordList key={String(params.status??"all")} initialStatus={params.status==="draft"||params.status==="submitted"?params.status:"all"} items={work.items}/> : <p>You haven’t saved any records yet.</p>}
             {page > 1 || work.items.length > 25 ? <nav className="sr-pages" aria-label="Supplier record pages">
               {page > 1 ? <Link href={panel + "?page=" + (page - 1)}>Previous</Link> : null}
               <span>Page {page}</span>

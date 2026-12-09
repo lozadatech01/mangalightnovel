@@ -15,3 +15,11 @@
 @media(max-width:640px){.pc-top{min-height:50px;gap:6px}.pc-person{max-width:26vw}.pc-role{display:none}.pc-nav{gap:4px;padding-inline:10px}.pc-nav>a{padding:8px 10px;font-size:.82rem;min-height:44px;flex:1;justify-content:center;white-space:nowrap}.pc-business>summary{font-size:.8rem;padding-inline:8px}.pc-business .pc-menu{left:auto;right:0}.portal-workspace .pc-content .sr-shell{padding-top:16px}}
 
 @media(max-height:480px){.pc-header{position:static}}
+
+/* Route-scoped secondary navigation; no hidden business dropdown. */
+.pc-nav>a[data-selected=true]{background:var(--pc-active);box-shadow:inset 0 -2px 0 var(--pc-accent)}
+.pc-subnav{max-width:1440px;margin:auto;padding:5px clamp(12px,3vw,32px) 6px;display:flex;align-items:center;gap:8px;overflow-x:auto;border-top:1px solid var(--pc-line);scrollbar-width:thin}
+.pc-subnav>a{display:flex;align-items:center;min-height:44px;padding:6px 14px;white-space:nowrap;text-decoration:none;color:var(--pc-ink);font-size:.88rem;border-radius:5px}
+.pc-subnav>a[aria-current=page]{font-weight:700;box-shadow:inset 0 -2px 0 var(--pc-accent);background:var(--pc-active)}
+.pc-nav>a:hover,.pc-subnav>a:hover{background:var(--pc-active)}
+@media(max-width:640px){.portal-workspace[data-mode=supplier] .pc-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.portal-workspace[data-mode=supplier] .pc-nav>a{flex:0 0 auto;padding-inline:12px}.pc-subnav{padding-inline:10px;gap:3px}.pc-subnav>a{padding-inline:12px}}

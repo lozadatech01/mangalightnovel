@@ -29,3 +29,17 @@ export function supplierItems(department:Department,workLabel:string){
  primary.push(...business.slice(0,2),{href:"/portal/messages",label:"Messages"},business.at(-1)!);
  return {primary,secondary:[] as NavItem[]};
 }
+
+export type SupplierGroup={label:string;items:NavItem[]};
+export function mangaSupplierGroups(workLabel:string):SupplierGroup[]{
+ return [
+  {label:"Overview",items:[{href:"/portal/supplier/overview",label:"Activity"},{href:"/portal/application",label:"Account"}]},
+  {label:workLabel,items:[{href:"/portal/supply",label:workLabel}]},
+  {label:"Messages",items:[{href:"/portal/messages",label:"Messages"}]},
+  {label:"Publishing",items:[{href:"/portal/print-quotes",label:"Print quotations"},{href:"/portal/contracts",label:"Print contracts"}]},
+  {label:"Finance",items:[{href:"/portal/statements",label:"Royalty statements"},{href:"/portal/payouts",label:"Digital payouts"},{href:"/portal/settlements",label:"Print settlements"}]}
+ ];
+}
+export function activeSupplierGroup(path:string,groups:SupplierGroup[]){
+ return groups.find(g=>g.items.some(x=>activePortalPath(path,x.href,"supplier")));
+}

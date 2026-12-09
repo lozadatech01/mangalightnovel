@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/app/components/workspace-link";
 import SupplierPanelHeader from "@/app/components/supplier-panel-header";
 import type {requirePortal} from "@/lib/auth/authorization";
 import {departmentId,supplierWorkPanelName} from "@/lib/portal/config";
@@ -17,14 +17,19 @@ export default async function SupplierPanel({identity,description,submitted,fail
  const workTitle=supplierWorkPanelName(account.account_type)??"Titles & manuscripts";
  const statusTime=typeof relation?.last_message_at==="string"&&Number.isFinite(Date.parse(relation.last_message_at))?timeFormat.format(new Date(relation.last_message_at)):null;
  return <main className="sr-shell sp-panel supplier-desk manga" data-dept={departmentId}>
- <SupplierPanelHeader current="overview" displayName={account.display_name} accountType={account.account_type} canMessage={!!relation} title="Author & publisher desk" description={description}/>
+ <SupplierPanelHeader current="overview" displayName={account.display_name} accountType={account.account_type} canMessage={!!relation} title={`Welcome, ${account.display_name || "supplier"}`} description={description}/>
  {submitted&&<p className="sr-alert" role="status">Application submitted for review.</p>}
  {failed&&<p className="sr-alert" role="alert">Update failed. Check your application before trying again.</p>}
- <div className="sw-status"><section><small>Supplier account</small><strong>{step.label}</strong>{!verified&&<p>{step.next}</p>}<Link href="/portal/application">{step.action} →</Link></section><section><small>Department conversation</small><strong>{conversation.error?"Unavailable":unread?"Unread activity":relation?"Up to date":"Not started"}</strong>{statusTime&&<p>Last activity {statusTime} PHT</p>}{relation?<Link href="/portal/messages">Open messages →</Link>:<p>{conversation.error?"Reload to check messages.":"Messages are available after a supplier relationship is established."}</p>}</section></div>
- {summary.error&&<p role="alert" className="sr-alert">Work summary unavailable. Open an individual workspace to check your records.</p>}
- <div className="sw-layout">
- <section className="sw-work"><header><h2>{workTitle}</h2>{verified&&<Link href="/portal/supply">Open workspace →</Link>}</header><div className="sw-metrics"><div><strong>{fmt("drafts")}</strong><span>Drafts</span></div><div><strong>{fmt("submitted")}</strong><span>Submitted titles</span></div></div>{!verified&&<p>Check your application to manage submissions.</p>}</section>
- <section className="sw-contracts"><header><h2>Print contracts</h2><Link href="/portal/contracts">Open contracts →</Link></header><dl><div><dt>Recorded contracts</dt><dd>{fmt("contracts")}</dd></div><div><dt>Deliveries under review</dt><dd>{fmt("deliveries_under_review")}</dd></div><div><dt>Completed contracts</dt><dd>{fmt("completed_contracts")}</dd></div></dl></section>
- <section className="sw-money"><header><h2>Print settlements</h2><Link href="/portal/settlements">Open settlements →</Link></header><dl><div><dt>Awaiting transfer</dt><dd>{fmt("awaiting_transfer")}</dd></div><div><dt>Awaiting reconciliation</dt><dd>{fmt("awaiting_reconciliation")}</dd></div><div><dt>Reconciled</dt><dd>{fmt("reconciled")}</dd></div><div><dt>Needs clarification</dt><dd>{fmt("settlement_attention")}</dd></div></dl></section><section className="sw-money"><h2>Digital editions</h2><Link href="/portal/statements">Royalty statements →</Link><Link href="/portal/payouts">Payout history →</Link><Link href="/portal/print-quotes">Print quotations →</Link></section>
+ <div className="sw-focus">
+  <section className="sw-titles" aria-labelledby="sw-titles-heading">
+   <header><div><h2 id="sw-titles-heading">{workTitle}</h2><p>Manage your manuscripts and submissions.</p></div>{verified&&<Link className="sw-primary" href="/portal/supply?start=yes">+ Add a title</Link>}</header>
+   {summary.error?<p role="alert">Work summary unavailable. <Link href="/portal/supply">Open your titles</Link> to check your records.</p>:<div className="sw-metrics"><Link href="/portal/supply?status=draft"><span>Drafts</span><strong>{fmt("drafts")}</strong><small>Continue editing →</small></Link><Link href="/portal/supply?status=submitted"><span>Submitted titles</span><strong>{fmt("submitted")}</strong><small>Review submissions →</small></Link></div>}
+   <Link className="sw-text-link" href="/portal/supply">View all titles →</Link>
+  </section>
+  <section className="sw-attention" aria-labelledby="sw-attention-heading">
+   <h2 id="sw-attention-heading">Activity</h2>
+   <div className="sw-activity-row"><div><small>Department conversation</small><strong>{conversation.error?"Unavailable":unread?"Unread activity":relation?"Up to date":"Not started"}</strong>{statusTime&&<p>Last activity {statusTime} PHT</p>}</div>{relation&&<Link href="/portal/messages">Messages →</Link>}</div>
+   <div className="sw-activity-row"><div><small>Supplier account</small><strong>{step.label}</strong>{!verified&&<p>{step.next}</p>}</div><Link href="/portal/application">{step.action} →</Link></div>
+  </section>
  </div><p className="sw-account">Sign-in: {user.email??"Unavailable"}</p></main>;
 }

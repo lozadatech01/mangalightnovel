@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {portalMode,activePortalPath,customerItems,supplierItems} from "../lib/portal/navigation-model.ts";
+import {portalMode,activePortalPath,customerItems,supplierItems,mangaSupplierGroups,activeSupplierGroup} from "../lib/portal/navigation-model.ts";
 test("supplier context requires a direct supplier or verified linked type and supplier route",()=>{
  assert.equal(portalMode("/portal",false,"publisher","manga"),"customer");
  assert.equal(portalMode("/portal/contracts",false,"publisher","manga"),"supplier");
@@ -24,4 +24,16 @@ test("customer and supplier menus preserve department-specific routes",()=>{
  assert.equal(customerItems("merch","art print","2")[1].href,"/portal/bag?q=art+print&page=2");
  assert.equal(supplierItems("manga","My titles").secondary.length,6);
  assert.equal(supplierItems("anime","My projects").primary.some(x=>x.href==="/portal/statements"),false);
+});
+
+test("Manga supplier groups cover every existing workspace exactly once",()=>{
+ const groups=mangaSupplierGroups("My titles");
+ const expected=[...supplierItems("manga","My titles").primary,...supplierItems("manga","My titles").secondary].map(x=>x.href).sort();
+ assert.deepEqual(groups.flatMap(x=>x.items.map(y=>y.href)).sort(),expected);
+ assert.equal(activeSupplierGroup("/portal/print-quotes",groups)?.label,"Publishing");
+ assert.equal(activeSupplierGroup("/portal/settlements",groups)?.label,"Finance");
+ assert.equal(activeSupplierGroup("/portal/application",groups)?.label,"Overview");
+ assert.equal(activeSupplierGroup("/portal/supply",groups)?.label,"My titles");
+ assert.equal(activeSupplierGroup("/portal/messages",groups)?.label,"Messages");
+ assert.equal(activeSupplierGroup("/portal",groups)?.label,"Overview");
 });
