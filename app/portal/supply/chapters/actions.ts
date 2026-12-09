@@ -105,3 +105,28 @@ export async function deliverPreparedPages(form:FormData){
  }
  redirect(back+"&prepared="+(count===0&&pending.length>0?"error":String(count)));
 }
+
+/** Append one imported page using existing owner/current-revision/empty-slot checks. Each request is bounded. */
+export async function appendImportedPage(form:FormData):Promise<{status:string}>{
+ const {user,account}=await requireSupplierPortal(true);
+ const item=optionalId(form.get("item")),head=integer(form.get("head"),2147483647),volume=integer(form.get("volume"),10000),chapter=integer(form.get("chapter"),100),page=integer(form.get("pageNo"),1000),db=createAdminClient();
+ if(account.account_type!=="creator"||!item||!head||!volume||!chapter||!page||!db)return {status:"unavailable"};
+ const r=await db.rpc("author_draft_workspace",{p_actor:user.id,p_item:item,p_volume:volume,p_chapter:chapter,p_page:page});
+ if(r.error)return {status:"unavailable"};const w=r.data;
+ if(!w?.editable||w.head!==head)return {status:"locked"};
+ if(w.selected)return {status:"occupied"};
+ let body:string|null=null,image:string|null=null,bytes:Buffer;
+ if(w.kind==="MANGA"){
+  const file=form.get("image");if(!(file instanceof File)||!file.size||file.size>768*1024)return {status:"invalid"};
+  try{const input=sharp(Buffer.from(await file.arrayBuffer()),{limitInputPixels:16000000,failOn:"warning"});const meta=await input.metadata();if(!["png","jpeg","webp"].includes(meta.format??"")||(meta.pages??1)>1)return {status:"invalid"};bytes=await input.rotate().webp().toBuffer();}catch{return {status:"invalid"};}
+  if(bytes.length>8*1024*1024)return {status:"invalid"};image="author-drafts/"+item+"/"+randomUUID()+".webp";
+  const up=await db.storage.from("reading-pages").upload(image,bytes,{contentType:"image/webp",upsert:false});if(up.error)return {status:"storage"};
+ }else if(w.kind==="LIGHT_NOVEL"){
+  const value=form.get("body");if(typeof value!=="string"||!value.trim()||value.length>50000||value.includes("\u0000"))return {status:"invalid"};body=value.trim();bytes=Buffer.from(body,"utf8");
+ }else return {status:"invalid"};
+ const out=await db.rpc("author_draft_save",{p_actor:user.id,p_item:item,p_head:head,p_volume:volume,p_chapter:chapter,p_page:page,p_op:"save",p_body:body,p_image:image,p_checksum:createHash("sha256").update(bytes).digest("hex"),p_expected:null});
+ if(out.error)return {status:"uncertain"};
+ if(out.data?.result==="saved")return {status:"saved"};
+ if(image)await db.storage.from("reading-pages").remove([image]);
+ return {status:out.data?.result==="changed"?"occupied":out.data?.result==="locked"?"locked":out.data?.result==="limit"?"limit":"invalid"};
+}

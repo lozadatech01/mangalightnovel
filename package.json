@@ -1,11 +1,11 @@
 {
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "npm run test:xendit && npm run test:bi && next build",
+    "dev": "node scripts/prepare-pdf-assets.mjs && next dev",
+    "build": "npm run test:xendit && npm run test:bi && node scripts/prepare-pdf-assets.mjs && next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:bi": "node --experimental-strip-types --test tests/insights.test.mjs tests/finance-cube.test.mjs tests/route-policy.test.mjs tests/digital-workflow.test.mjs tests/portal-navigation.test.mjs tests/version-comparison.test.mjs tests/title-lifecycle.test.mjs tests/creator-details.test.mjs tests/editorial-navigation.test.mjs tests/supplier-panel.test.mjs tests/editorial-preview.test.mjs tests/export-csv.test.mjs",
+    "test:bi": "node --experimental-strip-types --test tests/insights.test.mjs tests/finance-cube.test.mjs tests/route-policy.test.mjs tests/digital-workflow.test.mjs tests/portal-navigation.test.mjs tests/version-comparison.test.mjs tests/title-lifecycle.test.mjs tests/creator-details.test.mjs tests/manuscript-import.test.mjs tests/editorial-navigation.test.mjs tests/supplier-panel.test.mjs tests/editorial-preview.test.mjs tests/export-csv.test.mjs",
     "test:xendit": "node --test tests/xendit-adapter.test.mjs"
   },
   "dependencies": {
@@ -23,6 +23,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "sharp": "^0.35.5",
+    "pdfjs-dist": "6.5.438",
     "tailwind-merge": "^3.3.0"
   },
   "devDependencies": {
