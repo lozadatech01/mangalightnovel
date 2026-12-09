@@ -1,6 +1,7 @@
 import {WorkspaceHeading,WorkspaceEmpty} from "@/app/components/workspace-heading";
 import ChapterForms from "./chapters/forms";
 import AuthorDraft from "./chapters/draft";
+import VersionHistory from "./version-history";
 import {ArrowLeft,Check,LockKeyhole} from "lucide-react";
 import "./title-workspace.css";
 import "@/app/components/supplier-workdesk.css";
@@ -70,7 +71,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
           {itemId && !item ? <p className="sr-alert">This version is unavailable. <Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link></p> : null}
           {!itemId && requestedInvite && !invitation ? <p className="sr-alert">This invitation is unavailable.</p> : null}
           {item ? <section className={creator?"author-title-frame":"sr-card"}>
-            {creator?<header className="author-title-head"><Link className="author-back" href={panel}><ArrowLeft size={16} aria-hidden="true"/> My titles</Link><div className="author-title-line"><h1>{item.title}</h1><span className="author-state"><LockKeyhole size={14} aria-hidden="true"/>{item.state==="draft"?"Private draft":"Submitted"}</span></div></header>:<><Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link><h2 className="mt-3">{item.title}</h2><p className="sr-note">{supplyLabel(item.state)} · Version {item.revision}</p></>}
+            {creator?<header className="author-title-head"><Link className="author-back" href={panel}><ArrowLeft size={16} aria-hidden="true"/> My titles</Link><div className="author-title-line"><h1>{item.title}</h1><span className="author-state"><LockKeyhole size={14} aria-hidden="true"/>{item.revision!==item.head?"Historical version "+item.revision:item.state==="draft"?"Private draft":"Submitted"}</span></div></header>:<><Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link><h2 className="mt-3">{item.title}</h2><p className="sr-note">{supplyLabel(item.state)} · Version {item.revision}</p></>}
             {params.asset==="saved" ? <p role="status">Page received.</p> : params.asset==="invalid" ? <p role="alert">Page could not be saved. Check the file and selected page.</p> : null}
             {typeof params.prepared==="string"&&/^\d{1,2}$/.test(params.prepared)&&<p role="status">{Number(params.prepared)>0?params.prepared+" prepared page(s) delivered. Use Send prepared pages again if more remain.":"No matching undelivered prepared pages were found."}</p>}
             {params.prepared==="error"&&<p role="alert">Could not deliver the prepared pages. Check that permission is current and retry.</p>}
@@ -99,14 +100,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               {item.revision !== item.head ? <Link className="sr-link" href={`${panel}?item=${item.id}`}>Open latest version</Link> : null}
               {!item.writable ? <p className="sr-note">This invitation is no longer open to changes.</p> : null}
             </>}
-            <details className={creator?"author-history":"mt-4"}>
-              <summary>Version history {creator&&<small>· Version {item.revision}</small>}</summary>
-              <ul className="sr-list">{item.versions.map(version => <li key={version.revision}>
-                <Link className="sr-link" href={`${panel}?item=${item.id}&version=${version.revision}`}>
-                  Version {version.revision} · {supplyLabel(version.state)}
-                </Link> · {formatReceiptDate(version.date)}
-              </li>)}</ul>
-            </details>
+            <VersionHistory key={item.id+"/"+item.head} item={item.id} head={item.head} viewed={item.revision} versions={item.versions.map(v=>({...v,label:supplyLabel(v.state),recorded:formatReceiptDate(v.date)+" PHT"}))}/>
           </section> : start ? <section className="sr-card">
             <Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link>
             <h2 className="mt-3">Add a title</h2>
