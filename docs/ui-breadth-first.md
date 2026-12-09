@@ -40,3 +40,6 @@ User screenshots showed inconsistent black native fields on light pages, green/b
 
 ## Manual QA exception — inline title history
 User requested an immediately testable change comparison. Author and Publisher title history stays collapsed, then opens a descending timeline with one historical comparison at a time. Lazy owner-checked reads through existing supplier_work_read; no browser-supplied actor, no writes. Compare the exact saved metadata and submission state against the latest saved head; detect changed head, distinguish missing values, preserve ordered credits, ignore JSON object key order. Full older metadata is accessible inline as read only. Explicitly not a manuscript backup or restoration feature. No new business function or schema change. Resume level 2 after this targeted refinement.
+
+## Overview refinement — supplier workspace
+User chose to retain Overview after manual review. Move the standalone solid creation action into My titles as a quieter outlined New title link. Use one shared centered reading column for the welcome heading and both cards; preserve responsive wrapping, title metrics and conversation state. The primary creation action on the actual My titles index is unchanged. Shared Author/Publisher overview only; no business logic change. Verify authenticated visual appearance after deployment.
