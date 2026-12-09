@@ -52,3 +52,17 @@ export function authorWorkspaceGroups(status:string|null):SupplierGroup[]{
  ];
  return mangaSupplierGroups("My titles").map(g=>g.label==="Overview"?{label:"Overview",items:[g.items[0]]}:g);
 }
+
+export function publisherWorkspaceGroups(status:string|null):SupplierGroup[]{
+ return status==="verified"?mangaSupplierGroups("My titles").map(g=>g.label==="Overview"?{label:"Overview",items:[g.items[0]]}:g):authorWorkspaceGroups(status).map(g=>g.label==="Getting started"?{label:g.label,items:[{href:"/portal/application",label:"Publisher application"}]}:g);
+}
+export function mangaReaderGroups():SupplierGroup[]{
+ return [
+ {label:"Browse",items:[{href:"/portal",label:"Browse books"}]},
+ {label:"Library",items:[{href:"/portal/library",label:"My library"}]},
+ {label:"Orders",items:[{href:"/portal/orders",label:"Order history"},{href:"/portal/order-support",label:"Purchase support"}]}
+ ];
+}
+export function activeWorkspaceItem(path:string,items:readonly NavItem[],mode:PortalMode){
+ return items.find(x=>path===x.href.split("?")[0])??items.find(x=>activePortalPath(path,x.href,mode));
+}

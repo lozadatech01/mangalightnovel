@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {portalMode,activePortalPath,customerItems,supplierItems,mangaSupplierGroups,activeSupplierGroup,authorWorkspaceGroups} from "../lib/portal/navigation-model.ts";
+import {portalMode,activePortalPath,customerItems,supplierItems,mangaSupplierGroups,activeSupplierGroup,authorWorkspaceGroups,publisherWorkspaceGroups,mangaReaderGroups,activeWorkspaceItem} from "../lib/portal/navigation-model.ts";
 test("supplier context requires a direct supplier or verified linked type and supplier route",()=>{
  assert.equal(portalMode("/portal",false,"publisher","manga"),"customer");
  assert.equal(portalMode("/portal/contracts",false,"publisher","manga"),"supplier");
@@ -42,4 +42,14 @@ test("Author onboarding does not advertise title, publishing or finance actions 
  const groups=authorWorkspaceGroups("verified");
  assert.deepEqual(groups.map(g=>g.label),["Overview","My titles","Messages","Publishing","Finance"]);
  assert.equal(groups.some(g=>g.items.some(i=>i.href==="/portal/application")),false);
+});
+
+test("publisher navigation follows the existing verification gate",()=>{
+ for(const status of [null,"pending","needs_info","rejected","suspended","unavailable"])assert.deepEqual(publisherWorkspaceGroups(status).map(g=>g.label),["Getting started","Messages"]);
+ assert.deepEqual(publisherWorkspaceGroups("verified").map(g=>g.label),["Overview","My titles","Messages","Publishing","Finance"]);
+});
+test("reader order support selects the actual child instead of both links",()=>{
+ const orders=mangaReaderGroups()[2].items;
+ assert.equal(activeWorkspaceItem("/portal/order-support",orders,"customer").href,"/portal/order-support");
+ assert.equal(activeWorkspaceItem("/portal/orders",orders,"customer").href,"/portal/orders");
 });

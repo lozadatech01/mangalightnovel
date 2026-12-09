@@ -23,3 +23,13 @@
 .pc-subnav>a[aria-current=page]{font-weight:700;box-shadow:inset 0 -2px 0 var(--pc-accent);background:var(--pc-active)}
 .pc-nav>a:hover,.pc-subnav>a:hover{background:var(--pc-active)}
 @media(max-width:640px){.portal-workspace[data-mode=supplier] .pc-nav{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:thin}.portal-workspace[data-mode=supplier] .pc-nav>a{flex:0 0 auto;padding-inline:12px}.pc-subnav{padding-inline:10px;gap:3px}.pc-subnav>a{padding-inline:12px}}
+
+/* Top-level navigation is stronger than the contextual bar; preserve visible role and identity. */
+.portal-workspace{--pc-accent:#84273c;--pc-active:#f1e5e8;--pc-ink:#30271f}
+.pc-brand{font-family:Georgia,serif;font-size:1.42rem;letter-spacing:-.035em}
+.pc-top{min-height:64px}.pc-nav{gap:8px}.pc-nav>a{font-size:.95rem;color:#62584e;padding-inline:16px}
+.pc-nav>a[data-selected=true]{color:#84273c;font-weight:750;background:transparent;box-shadow:inset 0 -3px 0 var(--pc-accent);border-radius:4px 4px 0 0}
+.pc-subnav{background:#f8f4ef;gap:8px;padding-block:3px}
+.pc-subnav>a{color:#63584e;font-size:.87rem}.pc-subnav>a[aria-current=page]{color:#84273c;background:#f1e5e8;box-shadow:none}
+.pc-records{border-top:1px solid var(--pc-line);padding:4px 0}.pc-records summary{font-size:.83rem;cursor:pointer;padding:12px 8px;min-height:44px}
+@media(max-width:640px){.pc-top{min-height:56px}.pc-brand{font-size:1.25rem}.pc-nav>a{font-size:.85rem;padding-inline:10px}.pc-role{display:block;max-width:24vw;font-size:.67rem}.pc-account>summary{gap:5px;padding-inline:7px}.pc-person{max-width:22vw}}

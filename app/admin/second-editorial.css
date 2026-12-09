@@ -8,3 +8,21 @@
 @media(max-width:760px){.ink-rev-header{grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px}.ink-rev-account{font-size:.74rem}.ink-rev-account span{max-width:8rem;text-align:right}.ink-rev-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.ink-rev-nav a{font-size:.8rem;justify-content:center;text-align:center}.ink-rev-frame{padding:12px;gap:14px}.ink-rev-frame>.ink-rev-rail{display:none}.ink-section-menu{display:block;background:white;border:1px solid #d6c9b8;border-radius:5px;min-width:0}.ink-section-menu summary{min-height:44px;padding:12px;font-weight:650;cursor:pointer}.ink-section-menu nav{display:grid;padding:0 12px 8px}.ink-section-menu nav a{min-height:44px;display:flex;align-items:center;color:#65594b;padding:8px 6px;border-top:1px solid #e1d9cc}.ink-section-menu nav a[aria-current]{font-weight:700;color:#302b25}.ed-primary{min-height:44px}}
 
 @media(max-width:760px){.ink-rev .ink-rev-nav{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}.ink-rev .ink-rev-nav a{min-height:44px;white-space:normal}}
+
+/* Global areas are prominent; section routes are quieter. No duplicated overview rail. */
+.ink-rev{--rev-accent:#84273c;--rev-muted:#675d54}
+.ink-rev-header{position:sticky;top:0;z-index:30;gap:8px;padding-block:10px}
+.ink-rev-brand i{color:var(--rev-accent)}.ink-rev-nav{gap:clamp(10px,2vw,28px);overflow-x:auto;scrollbar-width:thin}
+.ink-rev-nav a{white-space:nowrap;padding:9px 3px;font-size:.94rem;border-bottom-width:3px}
+.ink-rev-nav a[aria-current]{color:var(--rev-accent);border-color:var(--rev-accent);font-weight:750}
+.ink-rev-nav a:hover{color:var(--rev-accent)}
+.ink-rev-account{display:block;position:relative;color:#40372e}
+.ink-rev-account>summary{list-style:none;display:flex;align-items:center;gap:7px;cursor:pointer;min-height:44px;border:1px solid #d6c9b8;border-radius:7px;padding:8px 10px}.ink-rev-account>summary::-webkit-details-marker{display:none}
+.ink-rev-account-menu{position:absolute;z-index:35;right:0;top:calc(100% + 6px);background:white;border:1px solid #ded6ca;border-radius:9px;box-shadow:0 10px 24px #0002;padding:12px;width:min(265px,85vw);display:grid;gap:7px;overflow-wrap:anywhere}.ink-rev-account-menu small{color:#675d54}.ink-rev-account-menu button,.ink-rev-account-menu a{min-height:44px;width:100%;display:flex;align-items:center;padding:8px 10px;color:#302b25;text-decoration:none;text-align:left;background:white;border:1px solid #ded6ca;border-radius:6px}
+.ink-rev-frame:has(>.ink-rev-content:first-child){grid-template-columns:minmax(0,1fr)}
+.ink-rev-frame:not(:has(>.ink-rev-rail)){grid-template-columns:minmax(0,1fr)}
+.ink-rev-rail h2{font-size:.78rem;text-transform:uppercase;letter-spacing:.065em;color:#675d54;font-weight:700;margin:0 0 6px;padding:8px 12px}
+.ink-rev-rail a,.ink-section-menu nav a{justify-content:space-between;gap:8px}.ink-rev-rail a[aria-current]{background:#f1e5e8;color:#84273c;box-shadow:inset 3px 0 #84273c}
+.ink-rev-rail a:hover{background:#ece6dc}.ink-rev-rail a>svg{flex:none}
+.ink-section-menu summary{display:flex;justify-content:space-between;gap:8px;align-items:center;list-style:none}.ink-section-menu summary::-webkit-details-marker{display:none}
+@media(max-width:760px){.ink-rev-header{position:static}.ink-rev .ink-rev-nav{display:flex;flex-wrap:nowrap;gap:15px}.ink-rev .ink-rev-nav a{flex:none;white-space:nowrap;font-size:.86rem}.ink-rev-account>summary{font-size:.8rem}.ink-rev-frame{display:flex;flex-direction:column}}
