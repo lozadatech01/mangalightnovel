@@ -1,3 +1,6 @@
+import CustomerActivity from "@/app/components/customer-activity";
+import {WorkspaceHeading,WorkspaceEmpty} from "@/app/components/workspace-heading";
+import {BookOpen,ArrowRight} from "lucide-react";
 import SavedItems,{SaveItem} from "@/app/components/saved-items";
 import Link from "next/link";
 import {redirect} from "next/navigation";
@@ -10,9 +13,9 @@ export default async function Library({searchParams}:{searchParams:Promise<{page
  const {user,account}=await requirePortal();if(account.account_type!=="reader") redirect("/portal");
  const page=pageNumber((await searchParams).page);
  const r=await createAdminClient()?.rpc("book_library",{p_actor:user.id,p_page:page});
- const entries=r?.data as Entry[]|null;
- return <main className="sr-shell press-library"><h1>Library</h1><BookNavigation current="Library"/><SavedItems key={user.id} account={user.id} heading="Saved chapters and books" kinds={["chapter","book"]}/>
- <div className="chapter-shelf">{!entries?<p role="alert">Your library could not be loaded.</p>:!entries.length?<p>No purchased volumes on this page.</p>:entries.slice(0,24).map(e=><article className="sr-card" key={e.edition_id}><h2>{e.title} · Volume {e.volume_number}</h2>
- {e.chapters?.length?<ul>{e.chapters.map(c=><li key={c.id}><Link className="sr-link" href={'/portal/read/'+c.id}>Chapter {c.position}</Link> <SaveItem account={user.id} kind="chapter" id={c.id} title={e.title+" · Chapter "+c.position} label={"Volume "+e.volume_number}/></li>)}</ul>:<p>Reading access is unavailable. <Link href="/portal/orders">View purchase history</Link></p>}</article>)}</div>
- <nav className="sr-pages">{page>1&&<Link href={'?page='+(page-1)}>Previous</Link>}{entries&&entries.length>24&&<Link href={'?page='+(page+1)}>Next</Link>}</nav></main>;
+ const entries=!r?.error&&Array.isArray(r?.data)?r.data as Entry[]:null;
+ return <main className="sr-shell press-library ink-main reader-library"><WorkspaceHeading title="My library" eyebrow="Your books" description="Read your purchased digital volumes and find stories saved for later." href="/portal" action="Browse books"/><section className="ink-main-section"><div className="ink-section-heading"><div><h2>Purchased volumes</h2><p>Open a chapter to start reading.</p></div></div>
+ {!entries?<WorkspaceEmpty error title="Library unavailable" description="Your purchased books could not be loaded." href={"/portal/library?page="+page} action="Try again"/>:!entries.length?<WorkspaceEmpty kind="books" title={page===1?"Your bookshelf is empty":"No volumes on this page"} description="Purchased digital editions appear here once reading access is available." href="/portal" action="Browse books"/>:<div className="chapter-shelf">{entries.slice(0,24).map(e=><article className="ink-library-card" key={e.edition_id}><BookOpen size={25} aria-hidden="true"/><div><h2>{e.title}</h2><p className="ink-main-muted">Volume {e.volume_number} · {e.chapters?.length??0} chapters</p></div>{e.chapters?.length?<><Link className="ink-main-primary" href={"/portal/read/"+e.chapters[0].id}>Read chapter {e.chapters[0].position}<ArrowRight size={16} aria-hidden="true"/></Link><details><summary>All chapters</summary><ul className="ink-record-list">{e.chapters.map(c=><li key={c.id}><Link href={"/portal/read/"+c.id}>Chapter {c.position}</Link><SaveItem account={user.id} kind="chapter" id={c.id} title={e.title+" · Chapter "+c.position} label={"Volume "+e.volume_number}/></li>)}</ul></details></>:<><p>Reading access is unavailable.</p><Link className="ink-main-secondary" href="/portal/orders">View purchase history</Link></>}</article>)}</div>}
+ {(page>1||(entries?.length??0)>24)&&<nav className="sr-pages" aria-label="Library pages">{page>1&&<Link href={"?page="+(page-1)}>Previous</Link>}<span>Page {page}</span>{(entries?.length??0)>24&&<Link href={"?page="+(page+1)}>Next</Link>}</nav>}</section>
+ <section className="ink-main-section"><SavedItems key={user.id} account={user.id} heading="Saved chapters and books" kinds={["chapter","book"]}/></section><details className="ink-quiet-disclosure"><summary>Reading and order activity</summary><CustomerActivity/></details></main>;
 }

@@ -38,7 +38,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
   const notice = notices[inputText(params.result)];
 
   return <main className="sr-shell" data-dept={departmentId}>
-    <header className="sr-top"><h1>Titles</h1></header>
+    <header className="ink-main-heading"><div><p className="ink-eyebrow">{qualification?"Suppliers":"Publishing"}</p><h1>{qualification?"Supply qualification":releases?"Digital releases":"Title submissions"}</h1><p className="ink-main-description">{qualification?"Review supplier capacity and representation.":releases?"Review authorized releases and publication readiness.":"Open a submitted title to review its exact version and required next steps."}</p></div></header>
     <nav className="sp-nav sp-subnav" aria-label="Title intake">
       <Link href={path} aria-current={!qualification && !releases ? "page" : undefined}>Submitted titles</Link>
       <Link href={path + "?view=qualification"} aria-current={qualification ? "page" : undefined}>Supply qualification</Link>
@@ -91,11 +91,10 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
               <button>Request clarification</button>
             </form> : null}
         </> : <p>This submission version is unavailable.</p>}
-      </section> : <section className="sr-card">
-        <h2>Submitted titles</h2>
-        {work.submissions.length ? <ul className="sr-list">{work.submissions.slice(0,25).map(item => <li className="sr-list-item" key={item.id + "/" + item.revision}>
-          <div><strong><Link className="sr-link" href={`${path}?item=${item.id}&version=${item.revision}`}>{item.title}</Link></strong><small>{item.display_name} · {accountLabels[item.supplier_role]} · Version {item.revision} · {formatReceiptDate(item.recorded_at)} PHT</small></div>
-
+      </section> : <section className="ink-main-section">
+        <div className="ink-section-heading"><div><h2>Submitted titles</h2><p>Choose a submission to review its publishing evidence.</p></div></div>
+        {work.submissions.length ? <ul className="sr-list">{work.submissions.slice(0,25).map(item => <li className="sr-list-item ink-queue-row" key={item.id + "/" + item.revision}>
+          <div><strong>{item.title}</strong><small>{item.display_name} · {accountLabels[item.supplier_role]} · Version {item.revision} · {formatReceiptDate(item.recorded_at)} PHT</small></div><Link className="ink-main-secondary" href={`${path}?item=${item.id}&version=${item.revision}`}>Review submission →</Link>
         </li>)}</ul> : <p>No supply submissions have been received.</p>}
       </section>}
     {!releases && !id && (page > 1 || (count ?? 0) > 25) ? <nav className="sr-pages" aria-label="Supply review pages">

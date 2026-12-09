@@ -6,6 +6,7 @@ import "./admin/workspace.css";
 import "./supplier-relationship.css";
 import "./press.css";
 import "./workspace-quality.css";
+import "./main-workspaces.css";
 export const metadata:Metadata={
  title:"Loxada | Manga & Light Novel",
  description:"Manga & Light Novel department account portal",

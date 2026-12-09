@@ -1,3 +1,4 @@
+import {WorkspaceHeading,WorkspaceEmpty} from "@/app/components/workspace-heading";
 import ChapterForms from "./chapters/forms";
 import AuthorDraft from "./chapters/draft";
 import {ArrowLeft,Check,LockKeyhole} from "lucide-react";
@@ -58,8 +59,8 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
   const notice = params.notice === "draft" ? "Draft saved." : params.notice === "submit" ? profile.receipt + "." : null;
 
   return (
-    <main className={"sr-shell sp-panel"+(creator&&item?" author-title-workspace":"")} data-dept={departmentId}>
-      {!(creator&&item)&&<SupplierPanelHeader current="supply" displayName={account.display_name} accountType={account.account_type} title={title} />}
+    <main className={"sr-shell sp-panel"+(creator&&item?" author-title-workspace":!itemId&&!start?" ink-main supplier-index":"")} data-dept={departmentId}>
+      {!itemId&&!start?<WorkspaceHeading eyebrow={creator?"Author workspace":"Publisher workspace"} title={title} description={creator?"Prepare manuscripts, continue drafts and follow submitted works.":"Manage catalog titles and supply submissions."} action={work?.hasApplication&&!profile.invited&&application.data?.status==="verified"?"Add a title":undefined} href={panel+"?start=yes"}/>:!(creator&&item)&&<SupplierPanelHeader current="supply" displayName={account.display_name} accountType={account.account_type} title={title} />}
       {!itemId && !start && application.data?.status!=="verified" && <section className="sr-card"><h2>{step.label}</h2>
         <p>{step.next}</p><Link className="sr-link" href="/portal/application">{step.action}</Link></section>}
       {!work ? <p role="alert" className="sr-alert">Supplier work is temporarily unavailable. <Link href={panel}>Retry</Link></p>
@@ -114,9 +115,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               : "Use approved evidence references in these fields. Keep protected files and personal details in their authorized source."}</p>
             <SupplyForm profile={profile} item={randomUUID()} invitation={invitation?.id ?? null} revision={0} title="" values={{}}
               canSubmit={canSubmit} titleStep={creator ? "details" : undefined} />
-          </section> : <section className="sr-card">
-            <h2>Your titles</h2>
-            {!profile.invited && work.hasApplication ? <Link className="supplier-create-title" href={panel + "?start=yes"}>+ Add a title</Link> : null}
+          </section> : <section className="ink-main-section">
             {profile.invited ? <>
               <h3 className="mt-3">Open invitations</h3>
               {work.invitations.length ? <ul className="sr-list">{work.invitations.map(entry => <li className="sr-list-item" key={entry.id}>
@@ -125,7 +124,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               </li>)}</ul> : <p>No open invitations. Proposals require a department invitation for an approved brief.</p>}
             </> : null}
 
-            {work.items.length ? <SupplyRecordList key={String(params.status??"all")} initialStatus={params.status==="draft"||params.status==="submitted"?params.status:"all"} items={work.items}/> : <p>You haven’t saved any records yet.</p>}
+            {work.items.length ? <SupplyRecordList key={String(params.status??"all")} initialStatus={params.status==="draft"||params.status==="submitted"?params.status:"all"} items={work.items}/> : <WorkspaceEmpty kind="books" title="No titles yet" description={profile.invited?"Open an eligible invitation to submit a title.":"Start a title and save your work as a private draft."} href={!profile.invited&&work.hasApplication&&application.data?.status==="verified"?panel+"?start=yes":undefined} action="Add a title"/>}
             {page > 1 || work.items.length > 25 ? <nav className="sr-pages" aria-label="Supplier record pages">
               {page > 1 ? <Link href={panel + "?page=" + (page - 1)}>Previous</Link> : null}
               <span>Page {page}</span>

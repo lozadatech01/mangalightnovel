@@ -1,8 +1,10 @@
-import SavedItems,{SaveItem} from "./saved-items";
-import CustomerActivity from "./customer-activity";
+import {SaveItem} from "./saved-items";
+import {WorkspaceHeading,WorkspaceEmpty} from "./workspace-heading";
+import {Search} from "lucide-react";
+
 import SchoolSamples from "./school-samples";
 import BookOffers from "./book-offers";
-import BookNavigation from "./book-navigation";
+
 import {pageNumber} from "@/lib/books/model";
 import Form from "next/form";
 import SearchHistory from "./search-history";
@@ -29,35 +31,15 @@ export default async function CustomerCatalog({ id, displayName, query, page, bo
   const pageHref = (pageNumber: number) => "/portal?" + new URLSearchParams({ q: search, page: String(pageNumber) });
 
 
-  return <main className="sr-shell sp-panel press-library reader-browse" data-dept={departmentId}>
-    <header className="sr-top">
-      <div><div className="press-wordmark">Loxada <i>Ink</i></div><h1>{catalogConfig.title}</h1><p>{displayName}</p></div>
-      
-    </header>
-    <BookNavigation current="Browse"/>
-<section className="sr-card" aria-label="Find books">      <Form action="/portal" className="sr-filter">
-        <label>Search by title<input type="search" name="q" defaultValue={search} maxLength={100} /></label>
-        <button type="submit">Search</button>
-        {search ? <Link className="sr-link" href="/portal">Clear search</Link> : null}
-      </Form></section><SearchHistory key={id} account={id} query={search}/>
-    <div className="reader-catalog"><CustomerActivity/><div className="reader-shelves">
-    <SavedItems key={id} account={id} heading="Reading list" kinds={["book","chapter"]}/><BookOffers account={id} search={search} page={pageNumber(booksPage)}/>
-    {current===1&&<SchoolSamples search={search}/>}
-    <section className="sr-card" aria-labelledby="browse">
-      <h2 id="browse">{catalogConfig.label}</h2>
-
-      {!data ? <p className="sr-alert" role="status">{catalogConfig.error}</p>
-        : !items.length ? <p role="status">{current > 1 ? "There are no more results." : search ? "No matching results." : catalogConfig.empty}</p> : null}
-      <ul className="sr-list">{items.map(entry => <li key={entry.id} className="sr-list-item">
-        <div><strong><Link className="sr-link" href={`/portal/read/${entry.id}`}>{entry.title}</Link></strong><small>{entry.label}{entry.price !== undefined ? " · " + pesos.format(entry.price/100) : ""}</small></div>
-
-        <SaveItem account={id} kind="chapter" id={entry.id} title={entry.title} label={entry.label}/>
-      </li>)}</ul>
-      {data && (current > 1 || canAdvance) ? <nav className="sr-pages" aria-label="Catalog pages">
-        {current > 1 ? <Link href={pageHref(current - 1)}>Previous</Link> : null}
-        <span>Page {current}</span>
-        {canAdvance ? <Link href={pageHref(current + 1)}>Next</Link> : null}
-      </nav> : null}
-    </section></div></div>
+  return <main className="sr-shell press-library reader-browse ink-main" data-dept={departmentId}>
+    <WorkspaceHeading title="Find your next story" eyebrow="Loxada Ink · Bookstore" description="Discover manga and light novels in digital and printed editions." href="/portal/library" action="My library"/>
+    <div className="ink-search-region"><Form action="/portal" className="ink-search"><label className="sr-only" htmlFor="book-search">Search by title</label><Search size={21} aria-hidden="true"/><input id="book-search" type="search" name="q" placeholder="Search for a manga or light novel…" defaultValue={search} maxLength={100}/><button type="submit" className="ink-main-primary">Search</button></Form>{search&&<p className="ink-search-caption">Results for <strong>{search}</strong> · <Link href="/portal">Clear search</Link></p>}<details className="ink-quiet-disclosure"><summary>Recent searches</summary><SearchHistory key={id} account={id} query={search}/></details></div>
+    <div className="ink-reader-sections">
+      <BookOffers account={id} search={search} page={pageNumber(booksPage)}/>
+      <section className="ink-main-section" aria-labelledby="browse"><div className="ink-section-heading"><div><h2 id="browse">{catalogConfig.label}</h2><p>Discover available chapter entries.</p></div></div>
+      {!data?<WorkspaceEmpty error title="Catalog unavailable" description={catalogConfig.error} href={pageHref(current)} action="Try again"/>:!items.length?<WorkspaceEmpty kind="search" title={current>1?"No more results":search?"No matching chapters":"No chapters listed yet"} description={search?"Try a different title or clear the search.":catalogConfig.empty}/>:<ul className="ink-record-list">{items.map(entry=><li key={entry.id}><div><Link className="ink-record-title" href={"/portal/read/"+entry.id}>{entry.title}</Link><p>{entry.label}{entry.price!==undefined?" · "+pesos.format(entry.price/100):""}</p></div><SaveItem account={id} kind="chapter" id={entry.id} title={entry.title} label={entry.label}/></li>)}</ul>}
+      {data&&(current>1||canAdvance)&&<nav className="sr-pages" aria-label="Catalog pages">{current>1&&<Link href={pageHref(current-1)}>Previous</Link>}<span>Page {current}</span>{canAdvance&&<Link href={pageHref(current+1)}>Next</Link>}</nav>}</section>
+      {current===1&&<SchoolSamples search={search}/>}
+    </div>
   </main>;
 }
