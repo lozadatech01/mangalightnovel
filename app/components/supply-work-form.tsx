@@ -1,7 +1,7 @@
 "use client";
 
 import CreatorRightsFields from "./creator-rights-fields";
-import { creatorTextLimit, decodeRights, readRights } from "@/lib/portal/creator-intake";
+import { decodeRights, readRights } from "@/lib/portal/creator-intake";
 import { useActionState, useId, useState } from "react";
 import {useFormHistory} from "@/lib/portal/form-history";
 import { saveSupplyWork } from "@/app/actions/supply-work";
@@ -23,7 +23,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
   const required=supplyFieldsForStep(profile.fields,titleStep).filter(f=>f.required&&(titleStep!=="rights"||f.key==="claim_evidence"));
   const initialMissing=required.filter(f=>!displayValue(f,values[f.key]).trim()).map(f=>f.label);
   const [missing,setMissing]=useState(initialMissing);
-  const titleLimit = titleStep ? Math.max(creatorTextLimit, title.length) : 160;
+  const titleLimit = 160;
 
   const updateMissing=(form:HTMLFormElement)=>{const data=new FormData(form);setMissing(required.filter(f=>!String(data.get(f.key)??"").trim()).map(f=>f.label));};
   const history=useFormHistory(["title",...supplyFieldsForStep(profile.fields,titleStep).filter(f=>titleStep!=="rights"||f.key==="claim_evidence").map(f=>f.key)],updateMissing);
@@ -33,7 +33,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
     <input type="hidden" name="expected" value={revision} />
     {titleStep ? <input type="hidden" name="titleStep" value={titleStep} /> : null}
     {result.error ? <p role="alert" className="sr-alert">{result.error}</p> : null}
-    {titleStep !== "rights" ? <label>{titleStep ? "Title (up to 10 characters for new titles)" : "Title"}<input name="title" required minLength={2} maxLength={titleLimit}
+    {titleStep !== "rights" ? <label>Title<input name="title" required minLength={2} maxLength={titleLimit}
       defaultValue={result.attempted?.title ?? title} /></label> : null}
     {titleStep === "rights" ? <CreatorRightsFields initial={decodeRights(result.attempted?.creatorRights ?? "") ?? savedRights} saved={savedRights} /> : null}
     {titleStep === "rights" && typeof values.contributors === "string" ? <p className="sr-note">Earlier versions contain the original notes. Add the people and territory here to use the structured form.</p> : null}
@@ -47,7 +47,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
           {field.type === "choice"
             ? <select {...input}><option value="">Select</option>
                 {legacyChoice ? <option value={value} disabled>{value} (previous value)</option> : null}
-                {Object.entries(field.choices ?? {}).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
+                {Object.entries(field.choices ?? {}).filter(([code])=>titleStep!=="details"||field.key!=="format"||code!=="epub"||code===value).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
               </select>
             : field.type === "long"
               ? <textarea {...input} maxLength={field.maxLength} rows={3} />
@@ -69,7 +69,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
     {titleStep!=="rights"&&<div className="sr-actions"><button type="button" disabled={saving||!history.undo} onClick={()=>history.step(-1)}>Undo edit</button><button type="button" disabled={saving||!history.redo} onClick={()=>history.step(1)}>Redo edit</button><small>Unsaved field changes only; saved revisions are not altered.</small></div>}
     <div className="sr-actions">
       <button name="intent" value="draft" disabled={saving}>{saving ? "Saving…" : titleStep === "details" ? "Save and continue" : "Save draft"}</button>
-      {canSubmit && titleStep !== "details" ? <button name="intent" value="submit" disabled={saving}>Submit for review</button> : null}
+      {canSubmit && titleStep !== "details" ? <button name="intent" value="submit" disabled={saving}>{titleStep==="rights"?"Send rights for review":"Submit for review"}</button> : null}
     </div>
   </form>;
 }

@@ -43,3 +43,12 @@ export function mangaSupplierGroups(workLabel:string):SupplierGroup[]{
 export function activeSupplierGroup(path:string,groups:SupplierGroup[]){
  return groups.find(g=>g.items.some(x=>activePortalPath(path,x.href,"supplier")));
 }
+
+// Author onboarding is one-time; its record remains accessible from the account menu.
+export function authorWorkspaceGroups(status:string|null):SupplierGroup[]{
+ if(status!=="verified")return [
+  {label:"Getting started",items:[{href:"/portal/application",label:"Author application"}]},
+  {label:"Messages",items:[{href:"/portal/messages",label:"Messages"}]}
+ ];
+ return mangaSupplierGroups("My titles").map(g=>g.label==="Overview"?{label:"Overview",items:[g.items[0]]}:g);
+}

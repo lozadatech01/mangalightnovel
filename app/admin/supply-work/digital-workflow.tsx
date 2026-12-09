@@ -6,7 +6,8 @@ type Chapter={id:string;position:number;expected:number;received:number;digest:s
 type Work={qualified:boolean;can_open:boolean;can_review:boolean;can_revoke:boolean;ready:boolean;manifest_digest:string;plan:{work:string;volume:number;expires:string;approval:string|null;permission:string;reviewed_at:string|null;revoked_at:string|null}|null;chapters:Chapter[];publishers:{id:string;label:string}[]};
 const date=(v:string)=>new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"}).format(new Date(v))+" PHT";
 export default async function DigitalWorkflow({item,revision,result}:{item:string;revision:number;result:string}){
- const db=await createClient();const r=await db.rpc("book_digital_workflow",{p_item:item,p_revision:revision});
+ const db=await createClient();const [r,draft]=await Promise.all([db.rpc("book_digital_workflow",{p_item:item,p_revision:revision}),db.rpc("author_draft_delivery_outline",{p_item:item,p_revision:revision})]);
+ const outline=!draft.error&&Array.isArray(draft.data)?draft.data as {volume:number;chapter:number;saved:number;last_page:number}[]:[];
  const w:Work|null=!r.error&&r.data&&Array.isArray(r.data.chapters)&&Array.isArray(r.data.publishers)?r.data:null;
  const hidden=<><input type="hidden" name="item" value={item}/><input type="hidden" name="revision" value={revision}/></>;
  return <section className="sr-card"><h3>Digital delivery & approval</h3>
@@ -17,6 +18,7 @@ export default async function DigitalWorkflow({item,revision,result}:{item:strin
  <p>Delivery permission: {w.plan.permission}</p>
  <ul className="sr-list">{w.chapters.map(c=><li key={c.id}><strong>Chapter {c.position}</strong> · {c.received}/{c.expected} pages{w.ready&&c.valid&&(w.can_review||w.plan?.approval)&&<p><Link href={"/admin/supply-work/chapter-preview?"+new URLSearchParams({item,revision:String(revision),delivery:c.id,page:"1",manifest:w.manifest_digest})}>Inspect delivered pages</Link></p>}{c.digest&&<details><summary>Manifest digest</summary><code style={{overflowWrap:"anywhere"}}>{c.digest}</code></details>}</li>)}</ul>
  </>:w.can_open?<form action={saveDigitalWorkflow} className="sp-form">{hidden}<input type="hidden" name="op" value="open"/>
+ {outline.length>0&&<div className="sr-alert"><strong>Author's prepared content</strong><p>Use the matching volume and chapter counts when opening delivery. These are author-declared draft counts, not reviewed files.</p><ul>{outline.map(x=><li key={x.volume+"/"+x.chapter}>Volume {x.volume} · Chapter {x.chapter}: {x.saved} saved / {x.last_page} numbered pages{x.saved!==x.last_page?" (gaps)":""}</li>)}</ul></div>}
  <label>Volume number<input type="number" name="volume" min="1" max="10000" required/></label>
  <label>Existing work ID (leave blank for new title)<input name="work" maxLength={160}/></label>
  <label>Pages per chapter, in order<input name="pages" placeholder="20, 24, 18" required maxLength={500}/></label>

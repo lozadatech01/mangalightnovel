@@ -1,6 +1,6 @@
 "use server";
 
-import { creatorTextLimit, decodeRights, parseRights, readRights } from "@/lib/portal/creator-intake";
+import { decodeRights, parseRights, readRights } from "@/lib/portal/creator-intake";
 import { redirect } from "next/navigation";
 import { requireAdmin, requireSupplierPortal } from "@/lib/auth/authorization";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -34,7 +34,7 @@ export async function saveSupplyWork(state: SupplyFormState, form: FormData): Pr
   if (!target || expected === null || !["draft", "submit"].includes(intent)) return failure(failures.invalid);
   if (step === "details" && intent === "submit") return failure("Open Rights for review to submit this title.");
   if (step === "rights" && expected === 0) return failure("Save the title details first.");
-  const parsed = parseFields(step === "rights" ? editedFields.filter(field => field.key === "claim_evidence") : editedFields, form, intent === "submit");
+  const parsed = parseFields(step === "rights" ? editedFields.filter(field => field.key === "claim_evidence") : editedFields, form, intent === "submit" || step==="details");
   if (step === "rights" && attempted.creatorRights.length >= 16000) return failure("The contributor or rights holder list is too long.");
   const rights = step === "rights" ? decodeRights(attempted.creatorRights) : null;
   if (step === "rights" && !rights) return failure("Check the contributor and rights holder entries.");
@@ -51,7 +51,7 @@ export async function saveSupplyWork(state: SupplyFormState, form: FormData): Pr
     if (!prior) return failure(failures.changed);
   }
   const title = step === "rights" ? prior?.title ?? "" : inputText(form.get("title"));
-  const titleLimit = step && title !== prior?.title ? creatorTextLimit : 160;
+  const titleLimit = 160;
   if (title.length < 2 || title.length > titleLimit) return failure(`Enter a title between 2 and ${titleLimit} characters.`);
   const structured = rights ? parseRights(rights, intent === "submit", prior ? readRights(prior.fields) : undefined) : { values: {} };
   if (!structured.values) return failure(structured.error);
@@ -63,6 +63,7 @@ export async function saveSupplyWork(state: SupplyFormState, form: FormData): Pr
     ...parsed.values,
     ...structured.values,
   };
+  if(step==="details" && !((values.content_kind==="MANGA"&&values.format==="pages")||(values.content_kind==="LIGHT_NOVEL"&&values.format==="text"))) return failure("Choose Page images for manga or Text for a light novel. EPUB upload is not supported yet.");
   if (step === "rights" && intent === "submit" && supplyFieldsForStep(profile.fields, "details").some(field =>
     values[field.key] === undefined || (field.choices && !Object.hasOwn(field.choices, String(values[field.key]))))) {
     return failure("Finish the title details before submitting for review.");
@@ -72,7 +73,7 @@ export async function saveSupplyWork(state: SupplyFormState, form: FormData): Pr
     p_fields: values, p_invitation: invitation,
   });
   if (error || data !== "saved") return failure(failures[data] ?? "The record could not be saved. Try again.");
-  const nextStep = step && intent === "draft" ? "&section=rights" : "";
+  const nextStep = step && intent === "draft" ? (step==="details"?"&section=content":"&section=rights") : "";
   redirect(`/portal/supply?item=${target}&notice=${intent}${nextStep}`);
 }
 

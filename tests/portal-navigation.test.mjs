@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {portalMode,activePortalPath,customerItems,supplierItems,mangaSupplierGroups,activeSupplierGroup} from "../lib/portal/navigation-model.ts";
+import {portalMode,activePortalPath,customerItems,supplierItems,mangaSupplierGroups,activeSupplierGroup,authorWorkspaceGroups} from "../lib/portal/navigation-model.ts";
 test("supplier context requires a direct supplier or verified linked type and supplier route",()=>{
  assert.equal(portalMode("/portal",false,"publisher","manga"),"customer");
  assert.equal(portalMode("/portal/contracts",false,"publisher","manga"),"supplier");
@@ -36,4 +36,10 @@ test("Manga supplier groups cover every existing workspace exactly once",()=>{
  assert.equal(activeSupplierGroup("/portal/supply",groups)?.label,"My titles");
  assert.equal(activeSupplierGroup("/portal/messages",groups)?.label,"Messages");
  assert.equal(activeSupplierGroup("/portal",groups)?.label,"Overview");
+});
+test("Author onboarding does not advertise title, publishing or finance actions before approval",()=>{
+ for(const status of [null,"pending","needs_info","rejected","suspended","unavailable"])assert.deepEqual(authorWorkspaceGroups(status).map(g=>g.label),["Getting started","Messages"]);
+ const groups=authorWorkspaceGroups("verified");
+ assert.deepEqual(groups.map(g=>g.label),["Overview","My titles","Messages","Publishing","Finance"]);
+ assert.equal(groups.some(g=>g.items.some(i=>i.href==="/portal/application")),false);
 });

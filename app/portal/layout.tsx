@@ -9,5 +9,6 @@ export default async function Layout({children}:{children:React.ReactNode}){
  const relationship=result&&!result.error?result.data:null;
  const switchDestination=linkedWorkspace(account.account_type,customerType,supplierTypes,relationship);
  const linkedType=switchDestination==="/portal/supplier/overview"?relationship?.supplier_type??null:null;
- return <PortalChrome identity={{accountType:account.account_type,displayName:account.display_name??"Account",linkedType,switchDestination}}>{children}</PortalChrome>;
+ const application=account.account_type==="creator"||account.account_type==="publisher"||linkedType?await db.from("supplier_applications").select("status").eq("user_id",user.id).maybeSingle():null;
+ return <PortalChrome identity={{accountType:account.account_type,displayName:account.display_name??"Account",linkedType,switchDestination,applicationStatus:application?.error?"unavailable":application?.data?.status??null}}>{children}</PortalChrome>;
 }

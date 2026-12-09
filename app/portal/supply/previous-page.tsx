@@ -1,4 +1,5 @@
 import ChapterForms from "./chapters/forms";
+import AuthorDraft from "./chapters/draft";
 import "@/app/components/supplier-workdesk.css";
 import { applicationStep } from "@/lib/portal/supplier-panel-state";
 import { randomUUID } from "node:crypto";
@@ -43,9 +44,11 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
   const start = params.start === "yes" && work?.hasApplication && (!profile.invited || invitation);
   const creator = account.account_type === "creator";
   const canSubmit = creator || Boolean(work?.qualified);
+  const contentStep = creator && params.section==="content";
   const titleStep = creator ? params.section === "rights" ? "rights" : "details" : undefined;
   const editable = work?.hasApplication && item?.writable && item.revision === item.head;
-  const editorUrl = `${panel}?item=${item?.id}&revise=yes`;
+
+  const currentCreator=creator&&item&&item.revision===item.head;
   const editionSummary = item && titleStep === "rights" ? supplyFieldsForStep(profile.fields, "details")
     .map(field => field.choices?.[String(item.fields[field.key])] ?? displayValue(field, item.fields[field.key]))
     .filter(Boolean).join(" · ") : null;
@@ -65,21 +68,25 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
           {item ? <section className="sr-card">
             <Link className="sr-link" href={panel}>Back to {profile.primary.toLowerCase()}</Link>
             <h2 className="mt-3">{item.title}</h2>
-            <p className="sr-note">{supplyLabel(item.state)} · Version {item.revision}</p>
+            <p className="sr-note">{item.state==="draft"?"Private draft":"Rights submitted"} · Version {item.revision}</p>
             {params.asset==="saved" ? <p role="status">Page received.</p> : params.asset==="invalid" ? <p role="alert">Page could not be saved. Check the file and selected page.</p> : null}
-            {item.state==="submitted" ? <ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision}/> : null}
+            {typeof params.prepared==="string"&&/^\\d{1,2}$/.test(params.prepared)&&<p role="status">{Number(params.prepared)>0?params.prepared+" prepared page(s) delivered. Use Send prepared pages again if more remain.":"No matching undelivered prepared pages were found."}</p>}
+            {params.prepared==="error"&&<p role="alert">Could not deliver the prepared pages. Check that permission is current and retry.</p>}
+            {item.state==="submitted"&&!contentStep ? <ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision} creator={creator}/> : null}
             {item.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {item.feedback}</p> : null}
-            {editable && (item.state === "draft" || params.revise === "yes") ? <>
+            {currentCreator&&<nav className="sp-nav sp-subnav mt-4" aria-label="Title workspace">
+              <Link href={panel+"?item="+item.id+(item.state==="draft"?"":"&revise=yes")} aria-current={!contentStep&&titleStep==="details"?"page":undefined}>1. Details</Link>
+              <Link href={panel+"?item="+item.id+"&section=content"} aria-current={contentStep?"page":undefined}>2. Content</Link>
+              <Link href={panel+"?item="+item.id+"&section=rights"+(item.state==="draft"?"":"&revise=yes")} aria-current={!contentStep&&titleStep==="rights"?"page":undefined}>3. Publishing rights</Link>
+            </nav>}
+            {currentCreator&&contentStep?<AuthorDraft actor={user.id} item={item} params={params}/>:editable && (item.state === "draft" || params.revise === "yes") ? <>
               {item.state === "submitted" ? <p>Save a new version. The submitted version stays in the department’s review history.</p> : null}
               {titleStep ? <>
-                <nav className="sp-nav sp-subnav mt-4" aria-label="Title setup">
-                  <Link href={editorUrl} aria-current={titleStep === "details" ? "page" : undefined}>Title details</Link>
-                  <Link href={editorUrl + "&section=rights"} aria-current={titleStep === "rights" ? "page" : undefined}>Rights for review</Link>
-                </nav>
+                
                 {titleStep === "rights" ? <>
                   {editionSummary ? <p className="sr-note">{editionSummary}</p> : null}
-                  <p>Tell the department who worked on this title and who can give permission to publish it.</p>
-                </> : <p>Save the title details to continue to rights for review.</p>}
+                  <p>Identify the contributors and rights holders. Sending this request starts the rights review; prepared content stays private until authorized for delivery.</p>
+                </> : <p>Save the title details to start preparing your content privately.</p>}
               </> : null}
               <SupplyForm key={item.id + "/" + item.revision + "/" + titleStep} profile={profile} item={item.id} invitation={item.invitation}
                 revision={item.head} title={item.title} values={item.fields} canSubmit={canSubmit} titleStep={titleStep} />
