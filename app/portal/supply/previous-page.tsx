@@ -1,3 +1,4 @@
+import {creatorDetailsComplete,creatorDraftSection} from "@/lib/portal/creator-intake";
 import {WorkspaceHeading,WorkspaceEmpty} from "@/app/components/workspace-heading";
 import type {TitleLifecycle,TitleFilter} from "@/lib/portal/title-lifecycle";
 import ChapterForms from "./chapters/forms";
@@ -49,9 +50,11 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
   const start = params.start === "yes" && work?.hasApplication && (!profile.invited || invitation);
   const creator = account.account_type === "creator";
   const canSubmit = creator || Boolean(work?.qualified);
-  const contentStep = creator && params.section==="content";
+  const detailsComplete=!!item&&creator&&creatorDetailsComplete(item.title,item.fields);
+  const autoSection=creator&&item?.state==="draft"&&item.revision===item.head&&!params.section&&params.revise!=="yes"?creatorDraftSection(item.title,item.fields):null;
+  const contentStep = creator && detailsComplete && (params.section==="content"||autoSection==="content");
   const deliveryStep=creator&&item?.state==="submitted"&&(params.section==="delivery"||(!params.section&&params.revise!=="yes"));
-  const titleStep = creator ? params.section === "rights" ? "rights" : "details" : undefined;
+  const titleStep = creator ? params.section === "rights" && (detailsComplete||item?.state==="submitted") ? "rights" : "details" : undefined;
   const editable = work?.hasApplication && item?.writable && item.revision === item.head;
 
   const currentCreator=creator&&item&&item.revision===item.head;
@@ -82,7 +85,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
             {item.state==="submitted"&&!creator ? <ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision}/> : null}
             {item.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {item.feedback}</p> : null}
             {currentCreator&&<nav className="author-steps" aria-label="Title preparation steps">
-              {([{label:"Details",section:"details",active:!deliveryStep&&!contentStep&&titleStep==="details",complete:contentStep||titleStep==="rights"||deliveryStep},{label:"Content",section:"content",active:contentStep,complete:false},{label:"Publishing rights",section:"rights",active:!deliveryStep&&!contentStep&&titleStep==="rights",complete:item.state==="submitted"},{label:"Delivery & release",section:"delivery",active:deliveryStep,complete:false}]).map((s,i)=>s.section==="delivery"&&item.state==="draft"?<span key={s.section} className="author-step locked"><LockKeyhole size={16} aria-hidden="true"/><span>{s.label}</span><small>After review</small></span>:<Link key={s.section} className={"author-step"+(s.active?" active":"")} href={panel+"?item="+item.id+"&section="+s.section} aria-current={s.active?"step":undefined}><span className="author-step-number">{s.complete&&!s.active?<Check size={15} aria-hidden="true"/>:i+1}</span><span>{s.label}</span>{s.active&&<small>Current step</small>}</Link>)}
+              {([{label:"Details",section:"details",active:!deliveryStep&&!contentStep&&titleStep==="details",complete:detailsComplete},{label:"Content",section:"content",active:contentStep,complete:false},{label:"Publishing rights",section:"rights",active:!deliveryStep&&!contentStep&&titleStep==="rights",complete:item.state==="submitted"},{label:"Delivery & release",section:"delivery",active:deliveryStep,complete:false}]).map((s,i)=>(s.section==="delivery"&&item.state==="draft"||!detailsComplete&&(s.section==="content"||s.section==="rights")&&item.state==="draft")?<span key={s.section} className="author-step locked"><LockKeyhole size={16} aria-hidden="true"/><span>{s.label}</span><small>{s.section==="delivery"?"After review":"Complete details first"}</small></span>:<Link key={s.section} className={"author-step"+(s.active?" active":"")} href={panel+"?item="+item.id+"&section="+s.section} aria-current={s.active?"step":undefined}><span className="author-step-number">{s.complete&&!s.active?<Check size={15} aria-hidden="true"/>:i+1}</span><span>{s.label}</span>{s.active&&<small>Current step</small>}</Link>)}
             </nav>}
             {deliveryStep?<><ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision} creator={true}/>{editable&&<details><summary>Need to revise this submission?</summary><p>Creating a new draft does not alter the previous submission or already delivered pages. Any changed release must go through review.</p><Link className="sr-link" href={panel+"?item="+item.id+"&section=details&revise=yes"}>Create a new draft revision</Link></details>}</>:currentCreator&&contentStep?<AuthorDraft actor={user.id} item={item} params={params}/>:editable && (item.state === "draft" || params.revise === "yes") ? <>
               {item.state === "submitted" ? <p>Save a new version. The submitted version stays in the department’s review history.</p> : null}
@@ -91,10 +94,10 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
                 {titleStep === "rights" ? <>
                   {editionSummary ? <p className="sr-note">{editionSummary}</p> : null}
                   <p>Identify the contributors and rights holders. Sending this request starts the rights review; prepared content stays private until authorized for delivery.</p>
-                </> : <p>Save the title details to start preparing your content privately.</p>}
+                </> : null}
               </> : null}
               <SupplyForm key={item.id + "/" + item.revision + "/" + titleStep} profile={profile} item={item.id} invitation={item.invitation}
-                revision={item.head} title={item.title} values={item.fields} canSubmit={canSubmit} titleStep={titleStep} />
+                revision={item.head} title={item.title} values={item.fields} canSubmit={canSubmit} titleStep={titleStep} savedDraft={item.state==="draft"} />
             </> : <>
               {creator&&<p className="sr-note">Read only · Submitted version</p>}
               <dl className="sr-facts">{(creator?supplyFieldsForStep(profile.fields,titleStep):profile.fields).flatMap(field => item.fields[field.key] === undefined ? [] : [

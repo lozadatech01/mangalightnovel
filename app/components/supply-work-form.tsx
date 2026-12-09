@@ -1,13 +1,15 @@
 "use client";
 
 import CreatorRightsFields from "./creator-rights-fields";
+import CreatorDetailsForm from "./creator-details-form";
+import "./supplier-form.css";
 import { decodeRights, readRights } from "@/lib/portal/creator-intake";
 import { useActionState, useId, useState } from "react";
 import {useFormHistory} from "@/lib/portal/form-history";
 import { saveSupplyWork } from "@/app/actions/supply-work";
 import { displayValue, supplyFieldsForStep, type CreatorTitleStep, type SupplyProfile, type Values } from "@/lib/portal/supply-model";
 
-export default function SupplyForm({ profile, item, invitation, revision, title, values, canSubmit, titleStep }: {
+type SupplyFormProps = {
   profile: SupplyProfile;
   item: string;
   invitation: string | null;
@@ -16,7 +18,13 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
   values: Values;
   canSubmit: boolean;
   titleStep?: CreatorTitleStep;
-}) {
+  savedDraft?: boolean;
+};
+export default function SupplyForm(props:SupplyFormProps){
+ if(props.titleStep==="details")return <CreatorDetailsForm item={props.item} invitation={props.invitation} revision={props.revision} title={props.title} values={props.values} savedDraft={!!props.savedDraft}/>;
+ return <GeneralSupplyForm {...props}/>;
+}
+function GeneralSupplyForm({ profile, item, invitation, revision, title, values, canSubmit, titleStep }: SupplyFormProps) {
   const [result, action, saving] = useActionState(saveSupplyWork, { error: "" });
   const helpId = useId();
   const savedRights = readRights(values);
@@ -30,7 +38,7 @@ export default function SupplyForm({ profile, item, invitation, revision, title,
 
   const updateMissing=(form:HTMLFormElement)=>{const data=new FormData(form);const k=String(data.get("content_kind")??"");if(titleStep==="details")setKind(k);setMissing(required.filter(f=>f.key==="format"&&titleStep==="details"?!(k==="MANGA"||k==="LIGHT_NOVEL"):!String(data.get(f.key)??"").trim()).map(f=>f.label));};
   const history=useFormHistory(["title",...supplyFieldsForStep(profile.fields,titleStep).filter(f=>titleStep!=="rights"||f.key==="claim_evidence").map(f=>f.key)],updateMissing);
-  return <form className="sp-form" ref={history.ref} action={action} key={result.reset} onFocusCapture={e=>history.begin(e.currentTarget)} onChange={e=>{updateMissing(e.currentTarget);history.record(e.currentTarget);}} onSubmit={()=>history.clear()}>
+  return <form className="sp-form ink-supplier-form" data-step={titleStep??"general"} ref={history.ref} action={action} key={result.reset} onFocusCapture={e=>history.begin(e.currentTarget)} onChange={e=>{updateMissing(e.currentTarget);history.record(e.currentTarget);}} onSubmit={()=>history.clear()}>
     <input type="hidden" name="item" value={item} />
     <input type="hidden" name="invitation" value={invitation ?? ""} />
     <input type="hidden" name="expected" value={revision} />

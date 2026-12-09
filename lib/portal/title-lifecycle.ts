@@ -4,7 +4,7 @@ export type TitlePresentation={label:string;detail:string;action:string;section:
 export function presentTitle(state:"draft"|"submitted",row:TitleLifecycle|undefined,creator:boolean):TitlePresentation{
  const published=Number.isSafeInteger(row?.published_count)&&row!.published_count>=0?row!.published_count:0;
  const make=(label:string,action:string,detail="",section:TitlePresentation["section"]=null,tone:TitlePresentation["tone"]="neutral",progress=state==="submitted")=>({label,action,detail,section:creator?section:null,tone,progress,published});
- if(state==="draft")return make("Private draft","Continue draft","Not submitted",creator?"details":null,"neutral",false);
+ if(state==="draft")return make("Private draft","Continue draft","Not submitted",null,"neutral",false);
  if(!row)return make("Submitted","View submission","Current publishing status unavailable");
  if(row.feedback)return make("Clarification requested","Review feedback","Editorial team left feedback","rights","attention");
  const d=row.digital;
