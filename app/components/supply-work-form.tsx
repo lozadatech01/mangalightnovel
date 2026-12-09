@@ -46,6 +46,7 @@ function GeneralSupplyForm({ profile, item, invitation, revision, title, values,
     {result.error ? <p role="alert" className="sr-alert">{result.error}</p> : null}
     {titleStep !== "rights" ? <label>Title<input name="title" required minLength={2} maxLength={titleLimit}
       defaultValue={result.attempted?.title ?? title} /></label> : null}
+    {titleStep==="rights"&&<div className="ink-form-heading"><div><h2>Publishing rights</h2><p>Tell us who can authorize publication and the scope of your permission.</p></div></div>}
     {titleStep === "rights" ? <CreatorRightsFields initial={decodeRights(result.attempted?.creatorRights ?? "") ?? savedRights} saved={savedRights} /> : null}
     {titleStep === "rights" && typeof values.contributors === "string" ? <p className="sr-note">Earlier versions contain the original notes. Add the people and territory here to use the structured form.</p> : null}
     {supplyFieldsForStep(profile.fields, titleStep).filter(field => titleStep !== "rights" || field.key === "claim_evidence").map(field => {
@@ -77,11 +78,12 @@ function GeneralSupplyForm({ profile, item, invitation, revision, title, values,
           </details>
         : <div key={field.key}>{control}</div>;
     })}
+    {titleStep==="rights"&&<p className="sr-note">Submitting sends this version to the editorial team. Your manuscript remains private until delivery is authorized.</p>}
     {titleStep!=="rights"&&required.length>0&&<p role="status">{required.length-missing.length} of {required.length} required details entered. {missing.length?"Still needed: "+missing.join(", "):"Ready to save and continue."}</p>}
     {titleStep!=="rights"&&<div className="sr-actions"><button type="button" disabled={saving||!history.undo} onClick={()=>history.step(-1)}>Undo edit</button><button type="button" disabled={saving||!history.redo} onClick={()=>history.step(1)}>Redo edit</button><small>Unsaved field changes only; saved revisions are not altered.</small></div>}
-    <div className="sr-actions">
+    <div className={"sr-actions"+(titleStep==="rights"?" rights-form-actions":"")}>
       <button name="intent" value="draft" disabled={saving||(titleStep==="details"&&missing.length>0)}>{saving ? "Saving…" : titleStep === "details" ? "Save and continue" : "Save draft"}</button>
-      {canSubmit && titleStep !== "details" ? <button name="intent" value="submit" disabled={saving}>{titleStep==="rights"?"Send rights for review":"Submit for review"}</button> : null}
+      {canSubmit && titleStep !== "details" ? <button name="intent" value="submit" disabled={saving}>{titleStep==="rights"?"Submit rights for review":"Submit for review"}</button> : null}
     </div>
   </form>;
 }

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import DigitalRelease from "./digital-release";
 import DigitalWorkflow from "./digital-workflow";
+import "./licensing-workspace.css";
+import SubmitButton from "@/app/components/feedback/submit-button";
 import { qualifySupply, requestSupplyClarification } from "@/app/actions/supply-work";
 import { requireAdmin } from "@/lib/auth/authorization";
 import { accountLabels, departmentId } from "@/lib/portal/config";
@@ -38,7 +40,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
   const notice = notices[inputText(params.result)];
 
   return <main className="sr-shell" data-dept={departmentId}>
-    <header className="ink-main-heading"><div><p className="ink-eyebrow">{qualification?"Suppliers":"Publishing"}</p><h1>{qualification?"Supply qualification":releases?"Digital releases":"Title submissions"}</h1><p className="ink-main-description">{qualification?"Review supplier capacity and representation.":releases?"Review authorized releases and publication readiness.":"Open a submitted title to review its exact version and required next steps."}</p></div></header>
+    <header className="ink-main-heading"><div><p className="ink-eyebrow">{qualification?"Suppliers":"Publishing"}</p><h1>{qualification?"Supply qualification":releases?"Digital releases":"Publishing rights"}</h1><p className="ink-main-description">{qualification?"Review supplier capacity and representation.":releases?"Release approved editions.":"Review title permissions, delivery and publication."}</p></div></header>
     <nav className="sp-nav sp-subnav" aria-label="Title intake">
       <Link href={path} aria-current={!qualification && !releases ? "page" : undefined}>Submitted titles</Link>
       <Link href={path + "?view=qualification"} aria-current={qualification ? "page" : undefined}>Supply qualification</Link>
@@ -69,30 +71,29 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
             </>}
           </form>
         </details>) : <p>No verified supplier applications are eligible for a qualification review.</p>}
-      </section> : id ? <section className="sr-card">
-        <Link className="sr-link" href={path}>Back to submitted versions</Link>
+      </section> : id ? <section className="licensing-workspace">
+        <Link className="licensing-back" href={path}>← Submitted titles</Link>
         {work.selected && profile ? <>
-          <h2 className="mt-3">{work.selected.title}</h2>
-          <p>{profile.receipt} · Version {work.selected.revision} · {formatReceiptDate(work.selected.recordedAt)} PHT</p>
-          <p className="sr-note">This submission is the supplier’s version for review.</p>
-          <Link className="sr-link" href={"/admin/onboarding/" + work.selected.applicationId}>Open supplier application</Link>
-          <dl className="sr-facts mt-3">{profile.fields.map(field => <div key={field.key}>
+          <header className="licensing-heading"><div><h2>{work.selected.title}</h2><p>{accountLabels[work.selected.supplier_role]} · Version {work.selected.revision} · {formatReceiptDate(work.selected.recordedAt)} PHT</p></div><span className="licensing-state">{work.selected.current?"Current submission":"Historical version"}</span></header>
+          {work.selected.feedback&&<div className="sr-alert"><strong>Awaiting supplier clarification</strong><p>{work.selected.feedback}</p></div>}
+          <section className="sr-card licensing-evidence"><h3>Submitted rights and edition</h3>
+          <dl className="sr-facts">{profile.fields.map(field => <div key={field.key}>
             <dt>{field.label}</dt>
             <dd className="sp-statement">{field.choices?.[String(work.selected!.fields[field.key])]
               ?? (displayValue(field, work.selected!.fields[field.key]) || "Not provided")}</dd>
           </div>)}</dl>
+          <Link className="licensing-back" href={"/admin/onboarding/" + work.selected.applicationId}>View supplier application →</Link></section>
           <DigitalWorkflow item={work.selected.id} revision={work.selected.revision} result={inputText(params.workflow)}/>
           <DigitalRelease actor={staff.id} item={work.selected.id} revision={work.selected.revision} result={inputText(params.release)}/>
-          {work.selected.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {work.selected.feedback}</p>
-            : work.selected.current ? <form action={requestSupplyClarification} className="sp-form">
+          {!work.selected.feedback && work.selected.current ? <details className="sr-card licensing-secondary"><summary>Request clarification from supplier</summary><form action={requestSupplyClarification} className="sp-form">
               <input type="hidden" name="item" value={work.selected.id} />
               <input type="hidden" name="version" value={work.selected.revision} />
               <label>Clarification needed<textarea name="feedback" minLength={5} maxLength={1500} rows={3} required /></label>
-              <button>Request clarification</button>
-            </form> : null}
+              <SubmitButton pendingLabel="Sending request…">Send clarification request</SubmitButton>
+            </form></details> : null}
         </> : <p>This submission version is unavailable.</p>}
       </section> : <section className="ink-main-section">
-        <div className="ink-section-heading"><div><h2>Submitted titles</h2><p>Choose a submission to review its publishing evidence.</p></div></div>
+        <div className="ink-section-heading"><div><h2>Submitted titles</h2><p>Choose a title to review its current submission and next action.</p></div></div>
         {work.submissions.length ? <ul className="sr-list">{work.submissions.slice(0,25).map(item => <li className="sr-list-item ink-queue-row" key={item.id + "/" + item.revision}>
           <div><strong>{item.title}</strong><small>{item.display_name} · {accountLabels[item.supplier_role]} · Version {item.revision} · {formatReceiptDate(item.recorded_at)} PHT</small></div><Link className="ink-main-secondary" href={`${path}?item=${item.id}&version=${item.revision}`}>Review submission →</Link>
         </li>)}</ul> : <p>No supply submissions have been received.</p>}

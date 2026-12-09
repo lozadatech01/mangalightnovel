@@ -83,7 +83,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
             {typeof params.prepared==="string"&&/^\d{1,2}$/.test(params.prepared)&&<p role="status">{Number(params.prepared)>0?params.prepared+" prepared page(s) delivered. Use Send prepared pages again if more remain.":"No matching undelivered prepared pages were found."}</p>}
             {params.prepared==="error"&&<p role="alert">Could not deliver the prepared pages. Check that permission is current and retry.</p>}
             {item.state==="submitted"&&!creator ? <ChapterForms reader={user.id} item={item.id} revision={item.revision} current={item.head===item.revision}/> : null}
-            {item.feedback ? <p className="sr-alert sp-statement"><strong>Clarification requested.</strong> {item.feedback}</p> : null}
+            {item.feedback ? <section className="sr-alert sp-statement"><strong>Changes requested by editorial</strong><p>{item.feedback}</p>{editable&&item.state==="submitted"&&params.revise!=="yes"&&<Link className="supplier-create-title" href={panel+"?item="+item.id+"&revise=yes"+(creator?"&section=rights":"")}>Revise submission</Link>}</section> : null}
             {currentCreator&&<nav className="author-steps" aria-label="Title preparation steps">
               {([{label:"Details",section:"details",active:!deliveryStep&&!contentStep&&titleStep==="details",complete:detailsComplete},{label:"Content",section:"content",active:contentStep,complete:false},{label:"Publishing rights",section:"rights",active:!deliveryStep&&!contentStep&&titleStep==="rights",complete:item.state==="submitted"},{label:"Delivery & release",section:"delivery",active:deliveryStep,complete:false}]).map((s,i)=>(s.section==="delivery"&&item.state==="draft"||!detailsComplete&&(s.section==="content"||s.section==="rights")&&item.state==="draft")?<span key={s.section} className="author-step locked"><LockKeyhole size={16} aria-hidden="true"/><span>{s.label}</span><small>{s.section==="delivery"?"After review":"Complete details first"}</small></span>:<Link key={s.section} className={"author-step"+(s.active?" active":"")} href={panel+"?item="+item.id+"&section="+s.section} aria-current={s.active?"step":undefined}><span className="author-step-number">{s.complete&&!s.active?<Check size={15} aria-hidden="true"/>:i+1}</span><span>{s.label}</span>{s.active&&<small>Current step</small>}</Link>)}
             </nav>}
@@ -93,13 +93,13 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
                 
                 {titleStep === "rights" ? <>
                   {editionSummary ? <p className="sr-note">{editionSummary}</p> : null}
-                  <p>Identify the contributors and rights holders. Sending this request starts the rights review; prepared content stays private until authorized for delivery.</p>
+                  <p className="sr-note">Request permission for this edition. Your prepared manuscript stays private.</p>
                 </> : null}
               </> : null}
               <SupplyForm key={item.id + "/" + item.revision + "/" + titleStep} profile={profile} item={item.id} invitation={item.invitation}
                 revision={item.head} title={item.title} values={item.fields} canSubmit={canSubmit} titleStep={titleStep} savedDraft={item.state==="draft"} />
             </> : <>
-              {creator&&<p className="sr-note">Read only · Submitted version</p>}
+              {creator&&<p className="sr-note">Submitted version · Read only</p>}
               <dl className="sr-facts">{(creator?supplyFieldsForStep(profile.fields,titleStep):profile.fields).flatMap(field => item.fields[field.key] === undefined ? [] : [
                 <div key={field.key}><dt>{field.label}</dt><dd className="sp-statement">{field.choices?.[String(item.fields[field.key])] ?? displayValue(field, item.fields[field.key])}</dd></div>,
               ])}</dl>

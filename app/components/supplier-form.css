@@ -23,3 +23,13 @@
 .ink-supplier-form fieldset{border:1px solid var(--sf-line);border-radius:8px;padding:16px;min-width:0;display:grid;gap:12px}.ink-supplier-form legend{font-weight:650;padding:0 6px}.ink-supplier-form summary{cursor:pointer;min-height:44px;padding:10px 0;font-weight:600}.ink-supplier-form .sp-check{display:flex;align-items:flex-start;gap:8px}.ink-supplier-form input[type=checkbox]{width:18px;height:18px;accent-color:var(--sf-accent)}
 .ink-supplier-form :focus-visible{outline:3px solid var(--sf-accent);outline-offset:3px}
 @media(max-width:600px){.ink-supplier-form{padding:16px;gap:18px}.ink-supplier-form .ink-form-grid{grid-template-columns:1fr;gap:16px}.ink-form-wide{grid-column:auto}.ink-supplier-form .ink-form-footer{align-items:stretch;flex-direction:column}.ink-supplier-form .ink-form-primary{width:100%}}
+
+/* Rights decisions: clear selectable surfaces and one primary submission action. */
+.ink-supplier-form .rights-choice{border:0;border-top:1px solid var(--sf-line);border-radius:0;padding:16px 0 0;gap:10px}
+.ink-supplier-form .rights-choice legend{padding:0 8px 0 0;font-size:1rem}
+.ink-supplier-form label.rights-option{display:flex;align-items:flex-start;gap:12px;padding:14px;border:1px solid #c8bdb0;border-radius:9px;cursor:pointer;background:#fff;min-height:62px}
+.ink-supplier-form label.rights-option[data-selected=true]{border-color:var(--sf-accent);background:#f7edf0;box-shadow:inset 0 0 0 1px var(--sf-accent)}
+.ink-supplier-form .rights-option input{width:18px;height:18px;flex:none;accent-color:var(--sf-accent);margin:3px 0 0}
+.ink-supplier-form .rights-option span{display:grid;gap:4px}.ink-supplier-form .rights-option small{font-weight:400;color:var(--sf-muted)}
+.ink-supplier-form .rights-form-actions{padding-top:16px;border-top:1px solid var(--sf-line);justify-content:space-between}
+@media(max-width:520px){.ink-supplier-form .rights-form-actions{align-items:stretch;flex-direction:column-reverse}.ink-supplier-form .rights-form-actions button{width:100%}}

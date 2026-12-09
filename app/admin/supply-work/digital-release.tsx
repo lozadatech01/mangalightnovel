@@ -24,8 +24,9 @@ export default async function DigitalRelease({ actor, item, revision, result }: 
 }) {
   const response = await createAdminClient()?.rpc("book_release_options", { p_actor: actor, p_item: item ?? null, p_revision: revision ?? null });
   const options: Release[] | null = !response?.error && Array.isArray(response?.data) ? response.data : null;
-  return <details className="sr-card" open={!item || result ? true : undefined}>
-    <summary>Digital offer release</summary>
+  const actionable=options?.some(option=>option.state==="ready");
+  return <details className="sr-card licensing-secondary" open={!item || result || actionable ? true : undefined}>
+    <summary>{actionable?"Ready to publish":"Digital release record"}</summary>
     {result === "published" && <p role="status">The offer and its chapters were registered together. Sale dates control when it appears in the catalog.</p>}
     {result === "failed" && <p role="alert">The offer could not be released. Check the approval, current submission, and delivered chapter files.</p>}
     {!options ? <p>Release information is unavailable.</p> :
@@ -39,7 +40,7 @@ export default async function DigitalRelease({ actor, item, revision, result }: 
             <input type="hidden" name="item" value={item}/>
             <input type="hidden" name="revision" value={revision}/>
             <input type="hidden" name="approval" value={option.id}/>
-            <SubmitButton pendingLabel="Publishing digital offer…">Publish approved offer</SubmitButton>
+            <SubmitButton className="licensing-primary" pendingLabel="Publishing digital offer…">Publish approved offer</SubmitButton>
           </form>}
         </section>)}
   </details>;
