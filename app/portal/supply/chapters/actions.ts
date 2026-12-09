@@ -54,18 +54,19 @@ export async function saveAuthorPage(form:FormData){
  if(expected&&!/^[a-f0-9]{64}$/.test(expected))redirect(back+"&draft=invalid");
  const r=await db.rpc("author_draft_workspace",{p_actor:user.id,p_item:item,p_volume:volume,p_chapter:chapter,p_page:page});
  const w=r.data;
- if(r.error||!w?.editable||w.head!==head)redirect(back+"&draft=locked");
+ if(r.error)redirect(back+"&draft=load_error");
+ if(!w?.editable||w.head!==head)redirect(back+"&draft=locked");
  if((w.selected?.checksum??null)!==expected)redirect(back+"&draft=changed");
  let body:string|null=null,image:string|null=null,checksum:string|null=null;
  if(op==="remove"){if(form.get("confirmRemove")!=="on"||!expected)redirect(back+"&draft=invalid");}
  else if(w.kind==="MANGA"){
-  const file=form.get("image");if(!(file instanceof File)||file.size===0||file.size>768*1024)redirect(back+"&draft=invalid");
-  let bytes:Buffer;try{const input=sharp(Buffer.from(await file.arrayBuffer()),{limitInputPixels:16000000,failOn:"warning"});const meta=await input.metadata();if(!["png","jpeg","webp"].includes(meta.format??"")||(meta.pages??1)>1)throw Error();bytes=await input.rotate().webp().toBuffer();}catch{redirect(back+"&draft=invalid");}
-  if(bytes.length>8*1024*1024)redirect(back+"&draft=invalid");
+  const file=form.get("image");if(!(file instanceof File)||file.size===0)redirect(back+"&draft=file_missing");if(file.size>768*1024)redirect(back+"&draft=file_size");
+  let bytes:Buffer;try{const input=sharp(Buffer.from(await file.arrayBuffer()),{limitInputPixels:16000000,failOn:"warning"});const meta=await input.metadata();if(!["png","jpeg","webp"].includes(meta.format??"")||(meta.pages??1)>1)throw Error();bytes=await input.rotate().webp().toBuffer();}catch{redirect(back+"&draft=file_decode");}
+  if(bytes.length>8*1024*1024)redirect(back+"&draft=file_size");
   image="author-drafts/"+item+"/"+randomUUID()+".webp";checksum=createHash("sha256").update(bytes).digest("hex");
-  const up=await db.storage.from("reading-pages").upload(image,bytes,{contentType:"image/webp",upsert:false});if(up.error)redirect(back+"&draft=error");
+  const up=await db.storage.from("reading-pages").upload(image,bytes,{contentType:"image/webp",upsert:false});if(up.error)redirect(back+"&draft=storage_error");
  }else if(w.kind==="LIGHT_NOVEL"){
-  const v=form.get("body");if(typeof v!=="string"||!v.trim()||v.length>50000)redirect(back+"&draft=invalid");body=v.trim();checksum=createHash("sha256").update(body,"utf8").digest("hex");
+  const v=form.get("body");if(typeof v!=="string"||!v.trim()||v.length>50000)redirect(back+"&draft=text_invalid");body=v.trim();checksum=createHash("sha256").update(body,"utf8").digest("hex");
  }else redirect(back+"&draft=invalid");
  const out=await db.rpc("author_draft_save",{p_actor:user.id,p_item:item,p_head:head,p_volume:volume,p_chapter:chapter,p_page:page,p_op:op,p_body:body,p_image:image,p_checksum:checksum,p_expected:expected});
  if(!out.error&&out.data?.result==="saved"){
@@ -73,7 +74,7 @@ export async function saveAuthorPage(form:FormData){
   redirect(back+"&draft="+(op==="remove"?"removed":"saved"));
  }
  if(image&&!out.error)await db.storage.from("reading-pages").remove([image]);
- redirect(back+"&draft="+(["changed","locked","invalid","limit"].includes(out.data?.result)?out.data.result:"error"));
+ redirect(back+"&draft="+(out.error?"save_error":["changed","locked","limit"].includes(out.data?.result)?out.data.result:out.data?.result==="invalid"?"validation_error":"error"));
 }
 
 export async function deliverPreparedPages(form:FormData){

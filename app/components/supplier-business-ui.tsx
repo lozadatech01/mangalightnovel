@@ -1,0 +1,6 @@
+import Link from "@/app/components/workspace-link";
+import {ArrowRight,FileText,Wallet,PackageOpen,AlertCircle} from "lucide-react";
+import "./supplier-business-ui.css";
+export function BusinessHeading({area,title,description}:{area:string;title:string;description:string}){return <header className="sb-heading"><p className="sb-area">{area}</p><h1>{title}</h1><p>{description}</p></header>}
+export function BusinessEmpty({kind="record",title,description,href,action,error=false}:{kind?:"record"|"payment"|"delivery";title:string;description:string;href?:string;action?:string;error?:boolean}){const Icon=error?AlertCircle:kind==="payment"?Wallet:kind==="delivery"?PackageOpen:FileText;return <div className={"sb-empty"+(error?" sb-error":"")} role={error?"alert":undefined}><div className="sb-empty-icon"><Icon size={29} strokeWidth={1.6} aria-hidden="true"/></div><h2>{title}</h2><p>{description}</p>{href&&action&&<Link className="sb-secondary" href={href}>{action}<ArrowRight size={16} aria-hidden="true"/></Link>}</div>}
+export function BusinessNotice({error,children}:{error:boolean;children:React.ReactNode}){return <p className={"sb-notice"+(error?" error":"")} role={error?"alert":"status"}>{children}</p>}

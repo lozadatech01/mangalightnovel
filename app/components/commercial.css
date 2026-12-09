@@ -9,3 +9,9 @@
 .commercial :is(summary,input,select,textarea,button,a):focus-visible{outline:2px solid currentColor;outline-offset:3px}
 .commercial .commercial-check input{flex:none;width:20px;height:20px;accent-color:var(--commercial-accent,currentColor)}
 @media(max-width:640px){.commercial{padding:12px;gap:12px}.commercial h1{font-size:1.55rem}.commercial section{padding:12px}.commercial form{padding:6px 0}.commercial :is(input:not([type=hidden]):not([type=checkbox]),select,textarea){font-size:16px}.commercial form>button{justify-self:stretch;width:100%}}
+
+/* These workspaces use a light paper surface, regardless of OS dark preference. */
+.portal-workspace .commercial,.ink-rev .commercial{color-scheme:light;--commercial-accent:#84273c;font-family:Arial,sans-serif}
+.portal-workspace .commercial :is(input:not([type=checkbox]):not([type=hidden]),select,textarea),.ink-rev .commercial :is(input:not([type=checkbox]):not([type=hidden]),select,textarea){background:#fffdf9;color:#30271f;color-scheme:light;border-color:#aa9c8f}
+.portal-workspace .commercial button:not(.sb-secondary),.ink-rev .commercial button{background:#84273c;border-color:#84273c;color:#fff}
+.portal-workspace .commercial .settlement-filters a[aria-current=page],.ink-rev .commercial .settlement-filters a[aria-current=page]{background:#f1e5e8;color:#84273c;border-color:#84273c}

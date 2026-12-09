@@ -4,6 +4,7 @@ import {requireAdmin,requireSupplierPortal} from "@/lib/auth/authorization";
 import {createClient} from "@/lib/supabase/server";
 import "./commercial.css";
 import "./settlement.css";
+import {BusinessHeading,BusinessEmpty} from "./supplier-business-ui";
 
 const statuses={all:"All records",awaiting_transfer:"Awaiting transfer",awaiting_reconciliation:"Awaiting reconciliation",reconciled:"Reconciled",no_payment:"No payment required",mismatch:"Needs investigation"} as const;
 type Status=keyof typeof statuses;
@@ -47,16 +48,15 @@ export default async function Settlement({staff,params}:{staff:boolean;params:Pa
  const {data,error}=await db.rpc("commercial_settlement_workspace",{p_status:status,p_page:page,p_delivery:delivery});
  const w:Data|null=!error&&data?.staff===staff&&data.summary&&Array.isArray(data.rows)?data:null;
  const summary=w?.summary,rows=w?.rows.slice(0,25)??[];
- return <main className="commercial settlement"><nav><Link href={staff?"/admin/contracts":"/portal/contracts"}>Contracts</Link> / Settlements</nav>
- <header><h1>{staff?"Print settlements":"My print settlements"}</h1><p>Accepted print delivery invoices and payment status.</p>{!staff&&<p><Link href="/portal/payouts">Digital payouts</Link></p>}</header>
+ return <main className={"commercial settlement"+(!staff?" sb-workspace":"")}>{staff?<header><h1>Print settlements</h1><p>Accepted print delivery invoices and payment status.</p></header>:<BusinessHeading area="Finance" title="Print settlements" description="Track amounts payable for accepted printed-book deliveries and their payment status."/>}
  {staff&&params.result&&<p role={params.result==="error"?"alert":"status"}>{params.result==="saved"?"Settlement evidence recorded.":"Unable to save. Review current authority and evidence."}</p>}
  {delivery&&<p><Link href={href("all",1,null)}>Show all settlements</Link> · Selected delivery</p>}
- {!w||!summary?<p role="alert">Settlement records unavailable.</p>:<>
- <section aria-label="Settlement balances"><h2>Current balances</h2><p>{summary.accepted_count.toLocaleString("en-PH")} accepted delivery records · {money(summary.payable)} total payable</p>
+ {!w||!summary?staff?<p role="alert">Settlement records unavailable.</p>:<BusinessEmpty kind="payment" title="Settlements unavailable" description="Payment records could not be loaded." href={path} action="Try again" error/>:!staff&&summary.accepted_count===0?<BusinessEmpty kind="delivery" title="No accepted deliveries yet" description="After the department accepts a print delivery, its invoice and payment status will appear here." href="/portal/contracts" action="View print contracts"/>:<>
+ <section className={!staff?"sb-section":undefined} aria-label="Settlement balances"><h2>Current balances</h2><p>{summary.accepted_count.toLocaleString("en-PH")} accepted delivery records · {money(summary.payable)} total payable</p>
  <div className="settlement-balances">{([["Awaiting transfer",summary.awaiting_transfer,summary.transfer_count],["Awaiting reconciliation",summary.awaiting_reconciliation,summary.reconciliation_count],["Reconciled",summary.reconciled,summary.reconciled_count]] as const).map(([title,amount,count])=><div key={title}><small>{title}</small><strong>{money(amount)}</strong><small>{count} records</small></div>)}</div>
  {summary.mismatch_count>0&&<p role="alert">{summary.mismatch_count} records require investigation · {money(summary.mismatch_amount)} payable not classified as reconciled.</p>}
  </section>
- <section><h2>{staff?"Settlement queue":"Payment history"}</h2><nav className="settlement-filters" aria-label="Settlement status">{(Object.keys(statuses) as Status[]).map(s=><Link href={href(s)} key={s} aria-current={s===status?"page":undefined}>{statuses[s]}</Link>)}</nav>
+ <section className={!staff?"sb-section":undefined}><h2>{staff?"Settlement queue":"Payment history"}</h2><nav className="settlement-filters" aria-label="Settlement status">{(Object.keys(statuses) as Status[]).map(s=><Link href={href(s)} key={s} aria-current={s===status?"page":undefined}>{statuses[s]}</Link>)}</nav>
  {!rows.length?<p role="status">{summary.accepted_count===0?"No accepted delivery invoices recorded.":"No records match this status."}</p>:rows.map(r=><article key={r.id} className="settlement-record"><header><div><h3>{r.title}</h3><small>{label(r.stage)}{staff&&r.supplier_name?" · "+r.supplier_name:""}</small></div><div className="settlement-amount"><strong>{money(r.payable)}</strong><span>{statuses[r.status]}</span></div></header>
  <p>Invoice {r.invoice_ref} · {r.accepted_units}/{r.quantity} units accepted</p>
  <details><summary>Invoice and payment details</summary><dl className="settlement-details"><dt>Contract</dt><dd>{r.contract_ref}</dd><dt>Delivery</dt><dd>{r.subject}</dd><dt>Acceptance</dt><dd>{r.acceptance_ref}</dd><dt>Accepted at</dt><dd>{date(r.accepted_at)}</dd>{r.executed_at&&<><dt>Transfer recorded for</dt><dd>{date(r.executed_at)}</dd></>}{r.status==="reconciled"&&<><dt>Reconciled amount</dt><dd>{money(r.paid_amount)}</dd><dt>Reconciliation recorded</dt><dd>{date(r.reconciled_at)}</dd></>}{staff&&r.execution_provider&&<><dt>Provider reference</dt><dd>{r.execution_provider}</dd><dt>Execution evidence</dt><dd>{r.execution_ref}</dd><dt>Executed amount</dt><dd>{money(r.execution_amount)}</dd></>}{staff&&r.reconciliation_ref&&<><dt>Reconciliation evidence</dt><dd>{r.reconciliation_ref}</dd></>}</dl></details>
