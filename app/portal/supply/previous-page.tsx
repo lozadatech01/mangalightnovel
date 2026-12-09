@@ -1,4 +1,5 @@
 import {WorkspaceHeading,WorkspaceEmpty} from "@/app/components/workspace-heading";
+import type {TitleLifecycle,TitleFilter} from "@/lib/portal/title-lifecycle";
 import ChapterForms from "./chapters/forms";
 import AuthorDraft from "./chapters/draft";
 import VersionHistory from "./version-history";
@@ -57,11 +58,14 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
   const editionSummary = item && titleStep === "rights" ? supplyFieldsForStep(profile.fields, "details")
     .map(field => field.choices?.[String(item.fields[field.key])] ?? displayValue(field, item.fields[field.key]))
     .filter(Boolean).join(" · ") : null;
+  const listing=!itemId&&!start&&work?.items.length?await db.rpc("manga_my_title_lifecycle",{p_items:work.items.slice(0,25).map(x=>x.id)}):null;
+  const lifecycle:TitleLifecycle[]=listing&&!listing.error&&Array.isArray(listing.data)?listing.data:[];
+  const initialFilter:TitleFilter=params.status==="draft"||params.status==="submitted"||params.status==="progress"||params.status==="published"?params.status:"all";
   const notice = params.notice === "draft" ? "Draft saved." : params.notice === "submit" ? profile.receipt + "." : null;
 
   return (
     <main className={"sr-shell sp-panel"+(creator&&item?" author-title-workspace":!itemId&&!start?" ink-main supplier-index":"")} data-dept={departmentId}>
-      {!itemId&&!start?<WorkspaceHeading eyebrow={creator?"Author workspace":"Publisher workspace"} title={title} description={creator?"Prepare manuscripts, continue drafts and follow submitted works.":"Manage catalog titles and supply submissions."} action={work?.hasApplication&&!profile.invited&&application.data?.status==="verified"?"Add a title":undefined} href={panel+"?start=yes"}/>:!(creator&&item)&&<SupplierPanelHeader current="supply" displayName={account.display_name} accountType={account.account_type} title={title} />}
+      {!itemId&&!start?<WorkspaceHeading eyebrow={creator?"Author workspace":"Publisher workspace"} title={title} description={creator?"Manage your manuscripts and follow publishing progress.":"Manage catalog titles and supply submissions."} action={work?.hasApplication&&!profile.invited&&application.data?.status==="verified"?"Add a title":undefined} href={panel+"?start=yes"}/>:!(creator&&item)&&<SupplierPanelHeader current="supply" displayName={account.display_name} accountType={account.account_type} title={title} />}
       {!itemId && !start && application.data?.status!=="verified" && <section className="sr-card"><h2>{step.label}</h2>
         <p>{step.next}</p><Link className="sr-link" href="/portal/application">{step.action}</Link></section>}
       {!work ? <p role="alert" className="sr-alert">Supplier work is temporarily unavailable. <Link href={panel}>Retry</Link></p>
@@ -118,7 +122,7 @@ export default async function SupplierWorkPage({ searchParams }: { searchParams:
               </li>)}</ul> : <p>No open invitations. Proposals require a department invitation for an approved brief.</p>}
             </> : null}
 
-            {work.items.length ? <SupplyRecordList key={String(params.status??"all")} initialStatus={params.status==="draft"||params.status==="submitted"?params.status:"all"} items={work.items}/> : <WorkspaceEmpty kind="books" title="No titles yet" description={profile.invited?"Open an eligible invitation to submit a title.":"Start a title and save your work as a private draft."} href={!profile.invited&&work.hasApplication&&application.data?.status==="verified"?panel+"?start=yes":undefined} action="Add a title"/>}
+            {work.items.length ? <SupplyRecordList key={String(params.status??"all")} initialStatus={initialFilter} items={work.items} lifecycle={lifecycle} creator={creator} paginated={page>1||work.items.length>25}/> : <WorkspaceEmpty kind="books" title="No titles yet" description={profile.invited?"Open an eligible invitation to submit a title.":"Start a title and save your work as a private draft."} href={!profile.invited&&work.hasApplication&&application.data?.status==="verified"?panel+"?start=yes":undefined} action="Add a title"/>}
             {page > 1 || work.items.length > 25 ? <nav className="sr-pages" aria-label="Supplier record pages">
               {page > 1 ? <Link href={panel + "?page=" + (page - 1)}>Previous</Link> : null}
               <span>Page {page}</span>

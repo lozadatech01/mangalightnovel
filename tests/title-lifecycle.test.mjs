@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {presentTitle,matchesTitleFilter} from "../lib/portal/title-lifecycle.ts";
+const base={id:"item",revision:1,feedback:false,digital:null,published_count:0,current_print:false,print_quote:false,print_contract:false};
+test("draft and pending review have distinct actions",()=>{assert.equal(presentTitle("draft",base,true).action,"Continue draft");assert.equal(presentTitle("submitted",base,true).label,"Awaiting rights review");assert.equal(presentTitle("submitted",base,false).label,"Awaiting catalog review");});
+test("delivery action exists only for recorded authorization",()=>{assert.equal(presentTitle("submitted",{...base,digital:{state:"awaiting_pages",volume:1,received_pages:2,expected_pages:3}},true).action,"Deliver content");assert.equal(presentTitle("submitted",{...base,digital:{state:"expired",volume:1,received_pages:0,expected_pages:3}},true).action,"View status");assert.equal(presentTitle("submitted",undefined,true).action,"View submission");});
+test("published editions remain discoverable beside new draft",()=>{const p=presentTitle("draft",{...base,published_count:1},true);assert.equal(matchesTitleFilter("draft","draft",p),true);assert.equal(matchesTitleFilter("published","draft",p),true);assert.equal(matchesTitleFilter("progress","draft",p),false);});
+test("print release and clarification are based on facts",()=>{assert.equal(presentTitle("submitted",{...base,current_print:true,published_count:1},true).label,"Print edition published");assert.equal(presentTitle("submitted",{...base,feedback:true},true).action,"Review feedback");assert.equal(presentTitle("submitted",{...base,print_quote:true},true).label,"Print quotation submitted");});
