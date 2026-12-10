@@ -23,14 +23,19 @@ export default function SavedItems({account,heading,kinds,standalone=false}:{acc
 }
 
 // Preserve older local saves without treating previously bookmarked chapters as purchases.
-export function Wishlist({account,embedded=false}:{account:string;embedded?:boolean}){
+export function WishlistFilterLinks({account,view}:{account:string;view:"books"|"wishlist"|"saved_chapters"}){
+ const raw=useSyncExternalStore(subscribe,()=>read(account),()=>null);
+ const rows=raw===null?null:decode(raw);
+ const books=rows?.filter(x=>x.kind==="book").length,chapters=rows?.filter(x=>x.kind==="chapter").length;
+ return <><Link href="/portal/library?state=wishlist" scroll={false} aria-current={view==="wishlist"?"page":undefined}>Wishlist {books!==undefined&&<span>{books}</span>}</Link>{((chapters??0)>0||view==="saved_chapters")&&<Link href="/portal/library?state=saved_chapters" scroll={false} aria-current={view==="saved_chapters"?"page":undefined}>Saved chapters {chapters!==undefined&&<span>{chapters}</span>}</Link>}</>;
+}
+export function Wishlist({account,mode="books"}:{account:string;mode?:"books"|"chapters"}){
  const [notice,setNotice]=useState("");
  const rows=decode(useSyncExternalStore(subscribe,()=>read(account),()=>"[]"));
  const books=rows.filter(x=>x.kind==="book"),chapters=rows.filter(x=>x.kind==="chapter");
  const remove=(item:Item)=>setNotice(write(account,decode(read(account)).filter(v=>!same(v,item)))?"":"Could not remove item.");
  const list=(items:Item[],reading=false)=><ul className="wishlist-list">{items.map(x=><li key={x.kind+":"+x.id}><div><strong><Link prefetch={false} href={href(x)}>{x.title}</Link></strong><small>{x.label}</small></div><div className="wishlist-actions"><Link className="wishlist-open" prefetch={false} href={href(x)}>{reading?"Open chapter":"View edition"}</Link><button type="button" aria-label={"Remove "+x.title} onClick={()=>remove(x)}>Remove</button></div></li>)}</ul>;
- return <section id={embedded?"wishlist":undefined} className={"store-wishlist"+(embedded?" library-wishlist":"")} aria-label="Wishlist">{embedded&&<div className="store-section-head"><h2>Wishlist <span className="store-muted">({books.length})</span></h2></div>}<p className="store-muted">Editions saved on this browser. Current availability and access are checked when opened.</p>
- {books.length?list(books):embedded?<p className="store-muted">Nothing saved yet. <Link className="wishlist-browse" href="/portal">Browse books</Link> to add an edition.</p>:<div className="ink-main-empty"><h2>Your wishlist is empty</h2><p>Add an edition you are interested in while browsing.</p><Link className="store-primary" href="/portal">Browse books</Link></div>}
- {chapters.length>0&&<section className="wishlist-legacy"><h2>Previously saved chapters</h2><p className="store-muted">Earlier reading bookmarks, kept separately from your wishlist.</p>{list(chapters,true)}</section>}
+ return <section className="store-wishlist" aria-label={mode==="chapters"?"Saved chapters":"Wishlist"}><p className="store-muted">{mode==="chapters"?"Previously saved reading bookmarks on this browser.":"Editions saved on this browser. Current availability and access are checked when opened."}</p>
+ {mode==="chapters"?(chapters.length?list(chapters,true):<p className="store-muted">No saved chapters.</p>):books.length?list(books):<div className="ink-main-empty"><h2>Your wishlist is empty</h2><p>Add an edition you are interested in while browsing.</p><Link className="store-primary" href="/portal">Browse books</Link></div>}
  {notice&&<p role="status">{notice}</p>}</section>;
 }

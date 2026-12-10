@@ -21,3 +21,5 @@ export function chapterLabel(c:Chapter){
  if(c.checkpoint)return "Page "+c.checkpoint.page+" of "+c.checkpoint.total;
  return "Not started";
 }
+
+export function librarySelection(raw?:string):{view:"books"|"wishlist"|"saved_chapters";state:ReadingState}{return raw==="wishlist"||raw==="saved_chapters"?{view:raw,state:"all"}:{view:"books",state:libraryState(raw)};}

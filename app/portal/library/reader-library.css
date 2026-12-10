@@ -7,6 +7,3 @@
 @media(max-width:600px){.library-workspace{gap:16px}.library-filters{gap:6px}.library-filters a{padding-inline:9px}.library-book-overview{grid-template-columns:minmax(72px,100px) minmax(0,1fr);gap:12px}.library-next .store-primary{width:100%}.library-chapter-link{font-size:.85rem}.library-book{gap:14px}}
 @media(max-width:360px){.library-book-overview{grid-template-columns:70px minmax(0,1fr);gap:9px}.library-book{padding:12px}.library-progress>div{font-size:.72rem}.library-chapter-link{grid-template-columns:minmax(0,1fr) auto 16px;gap:5px}}
 
-/* One personal collection, distinct ownership and purchase-interest sections. */
-.library-wishlist{border-top:1px solid var(--store-line);padding-top:22px;margin-top:8px;scroll-margin-top:130px}.library-wishlist .store-section-head{margin-bottom:0}.library-wishlist .wishlist-browse{color:var(--store-accent);text-decoration:underline;text-underline-offset:3px}.library-wishlist .store-section-head h2 span{font-weight:500}.library-wishlist .wishlist-list{max-width:100%}
-@media(max-width:600px){.library-wishlist{padding-top:16px;gap:10px}}

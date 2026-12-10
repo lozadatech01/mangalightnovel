@@ -1,5 +1,5 @@
 import {WorkspaceEmpty} from "@/app/components/workspace-heading";
-import {Wishlist} from "@/app/components/saved-items";
+import {Wishlist,WishlistFilterLinks} from "@/app/components/saved-items";
 import {BookOpen,ArrowRight,Check,LockKeyhole} from "lucide-react";
 import Link from "@/app/components/workspace-link";
 import {redirect} from "next/navigation";
@@ -7,7 +7,7 @@ import {requirePortal} from "@/lib/auth/authorization";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {pageNumber} from "@/lib/books/model";
 import {displayTitle,kindLabel} from "@/lib/books/bookstore";
-import {readingAction,chapterLabel,libraryState,stateLabel,states,type LibraryEntry,type LibraryResult} from "@/lib/books/library";
+import {readingAction,chapterLabel,librarySelection,stateLabel,states,type LibraryEntry,type LibraryResult} from "@/lib/books/library";
 import "@/app/components/reader-bookstore.css";
 import "./reader-library.css";
 function LibraryBook({entry:e}:{entry:LibraryEntry}){
@@ -24,17 +24,16 @@ function LibraryBook({entry:e}:{entry:LibraryEntry}){
 }
 export default async function Library({searchParams}:{searchParams:Promise<{page?:string;state?:string;view?:string}>}){
  const {user,account}=await requirePortal();if(account.account_type!=="reader")redirect("/portal");
- const p=await searchParams;if(p.view==="saved")redirect("/portal/library#wishlist");
- const state=libraryState(p.state),page=pageNumber(p.page);
+ const p=await searchParams;if(p.view==="saved")redirect("/portal/library?state=wishlist");
+ const {view,state}=librarySelection(p.state),page=pageNumber(p.page);
  const href=(s:string=state,n=1)=>"/portal/library"+(s==="all"&&n===1?"":"?"+new URLSearchParams({...(s!=="all"?{state:s}:{}),...(n>1?{page:String(n)}:{})}));
- const r=await createAdminClient()?.rpc("reader_library_workspace",{p_actor:user.id,p_state:state,p_page:page});
+ const r=await createAdminClient()?.rpc("reader_library_workspace",{p_actor:user.id,p_state:state,p_page:view==="books"?page:1});
  const data:LibraryResult|null=r&&!r.error&&Array.isArray(r.data?.entries)&&r.data?.counts?r.data:null;
  return <main className="reader-store library-workspace"><header className="store-heading"><h1>My library</h1></header>
- {!data?<WorkspaceEmpty error title="Library unavailable" description="Your books could not be loaded." href={href(state,page)} action="Try again"/>:<>
- {data.counts.all>0&&<nav className="library-filters" aria-label="Reading status">{states.filter(s=>s!=="unavailable"||data.counts.unavailable>0||state==="unavailable").map(s=><Link key={s} href={href(s)} scroll={false} aria-current={s===state?"page":undefined}>{stateLabel[s]} <span>{data.counts[s]}</span></Link>)}</nav>}
+ <nav className="library-filters" aria-label="Library collection">{states.filter(s=>s!=="unavailable"||(data?.counts.unavailable??0)>0||(view==="books"&&state==="unavailable")).map(s=><Link key={s} href={href(s)} scroll={false} aria-current={view==="books"&&s===state?"page":undefined}>{stateLabel[s]} {data&&<span>{data.counts[s]}</span>}</Link>)}<WishlistFilterLinks account={user.id} view={view}/></nav>
+ {view!=="books"?<Wishlist account={user.id} mode={view==="saved_chapters"?"chapters":"books"}/>:!data?<WorkspaceEmpty error title="Library unavailable" description="Your books could not be loaded." href={href(state,page)} action="Try again"/>:<>
  <section className="library-shelf" aria-label="Your digital books">{data.entries.length?data.entries.slice(0,24).map(e=><LibraryBook key={e.edition_id} entry={e}/>):<WorkspaceEmpty kind="books" title={data.counts.all===0?"Your bookshelf is empty":page>1?"No more books":"No books in this category"} description={data.counts.all===0?"Purchased digital editions appear here when reading access is available.":"Choose another reading status."} href={data.counts.all===0?"/portal":"/portal/library"} action={data.counts.all===0?"Browse books":"All books"}/>}</section>
  {(page>1||data.entries.length>24)&&<nav className="store-pages" aria-label="Library pages">{page>1&&<Link href={href(state,page-1)}>Previous</Link>}<span>Page {page}</span>{data.entries.length>24&&<Link href={href(state,page+1)}>Next</Link>}</nav>}
  </>}
- <Wishlist account={user.id} embedded/>
  </main>;
 }

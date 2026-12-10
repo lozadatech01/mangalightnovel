@@ -9,3 +9,5 @@
 - Follow the [integrated architecture](https://github.com/hilocarloarmenion03/admin/blob/second/loxada/architecture/README.md); use [local source contract](docs/integrated-architecture.md). No disconnected UI, fake evidence, or silent approval.
 - Opportunity case release requires current approved aggregate evidence and independent Steward verification; see docs/opportunity-handoff.md. Do not bypass via client.
 - Signed case exchange is transport only. Preserve independent approval and exact source digest. Never report HQ receipt from local submission alone.
+
+- **UI-UX-003 — Single active task view:** Follow the [shared application UI/UX release standard](https://github.com/hilocarloarmenion03/admin/blob/second/loxada/architecture/ui-ux-release-standard.md). One selected view in the persistent app shell. Use mutually exclusive selectors for distinct tasks, not stacked unrelated panels or unnecessary scrolling; only related task content may scroll. Immediate selection, responsive wrapping, localized loading, visible status and retained navigation context. Question every element's purpose before adding it.
