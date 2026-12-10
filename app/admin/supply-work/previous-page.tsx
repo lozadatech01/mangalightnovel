@@ -1,3 +1,4 @@
+import {displayRecordTitle} from "@/lib/books/bookstore";
 import ReviewQueue from "@/app/components/review-queue";
 import Link from "next/link";
 import DigitalRelease from "./digital-release";
@@ -73,7 +74,7 @@ export default async function SupplyReviewPage({ searchParams }: { searchParams:
       </section> : id ? <section className="sr-card">
         <Link className="sr-link" href={path}>Back to submitted versions</Link>
         {work.selected && profile ? <>
-          <h2 className="mt-3">{work.selected.title}</h2>
+          <h2 className="mt-3">{displayRecordTitle(work.selected.title)}</h2>
           <p>{profile.receipt} · Version {work.selected.revision} · {formatReceiptDate(work.selected.recordedAt)} PHT</p>
           <p className="sr-note">This submission is the supplier’s version for review.</p>
           <Link className="sr-link" href={"/admin/onboarding/" + work.selected.applicationId}>Open supplier application</Link>

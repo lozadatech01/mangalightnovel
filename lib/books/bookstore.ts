@@ -31,3 +31,6 @@ export function priceVaries(t:Pick<Title,"min_price"|"max_price">){return t.min_
 export function toggleBrowseFilter<K extends "kind"|"format"|"genre">(p:ReturnType<typeof browseParams>,key:K,value:ReturnType<typeof browseParams>[K]){
  return {...p,[key]:p[key]===value?"all":value,work:null,page:1};
 }
+
+/** Display-only removal of the reserved classroom title suffix for legacy records without a flag. Never use for identity, source evidence or persistence. */
+export const displayRecordTitle=(title:string)=>title.replace(/\s*\[SCHOOL DEMO\]\s*$/i,"");

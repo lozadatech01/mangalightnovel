@@ -1,4 +1,6 @@
 "use client";
+import {displayRecordTitle} from "@/lib/books/bookstore";
+
 import {useState} from "react";
 import {Search,FileText,BookOpen,ArrowRight,Clock3,AlertCircle,Upload,CheckCircle2} from "lucide-react";
 import Link from "@/app/components/workspace-link";
@@ -23,7 +25,7 @@ export default function SupplyRecordList({items,lifecycle=[],creator=true,pagina
  {shown.length?<ul className="ink-title-list lifecycle-title-list">{shown.map(x=>{
  const p=x.p,Icon=x.state==="draft"?FileText:p.tone==="attention"?AlertCircle:p.label==="Content delivery authorized"?Upload:p.tone==="published"?CheckCircle2:p.tone==="ready"?BookOpen:Clock3;
  const href="/portal/supply?item="+x.id+(p.section?"&section="+p.section:"");
- return <li key={x.id}><span className="ink-title-icon" data-tone={p.tone}><Icon size={23} strokeWidth={1.7} aria-hidden="true"/></span><div className="ink-title-summary"><h3>{x.title}</h3><p className="ink-title-status" data-tone={p.tone}>{p.label}</p>{p.detail&&p.detail!=="Not submitted"&&<p className="ink-title-context">{p.detail}</p>}{p.published>0&&<p className="ink-title-editions">{p.published} published {p.published===1?"edition":"editions"} · release history</p>}<p className="ink-title-updated">Updated {formatReceiptDate(x.updated_at)} PHT</p></div><Link className={p.label==="Content delivery authorized"||p.tone==="attention"&&p.action==="Review feedback"?"ink-main-primary":"ink-main-secondary"} href={href}>{p.action}<ArrowRight size={16} aria-hidden="true"/></Link></li>;
+ return <li key={x.id}><span className="ink-title-icon" data-tone={p.tone}><Icon size={23} strokeWidth={1.7} aria-hidden="true"/></span><div className="ink-title-summary"><h3>{displayRecordTitle(x.title)}</h3><p className="ink-title-status" data-tone={p.tone}>{p.label}</p>{p.detail&&p.detail!=="Not submitted"&&<p className="ink-title-context">{p.detail}</p>}{p.published>0&&<p className="ink-title-editions">{p.published} published {p.published===1?"edition":"editions"} · release history</p>}<p className="ink-title-updated">Updated {formatReceiptDate(x.updated_at)} PHT</p></div><Link className={p.label==="Content delivery authorized"||p.tone==="attention"&&p.action==="Review feedback"?"ink-main-primary":"ink-main-secondary"} href={href}>{p.action}<ArrowRight size={16} aria-hidden="true"/></Link></li>;
  })}</ul>:<div className="ink-main-empty"><Search size={30} aria-hidden="true"/><h2>{query.trim()?"No matching titles":filter==="published"?(uncertain?"Published status unavailable":"No published titles on this page"):filter==="draft"?"No drafts on this page":filter==="progress"?"No titles in progress on this page":"No matching titles"}</h2><p>{filter==="published"&&!query.trim()?"Released editions will appear here once publication begins.":"Try another filter or search."}</p><button className="ink-main-secondary" type="button" onClick={()=>{setQuery("");setFilter("all");}}>Show all titles</button></div>}
  </div>;
 }
