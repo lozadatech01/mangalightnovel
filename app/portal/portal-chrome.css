@@ -42,3 +42,6 @@
 
 /* Reader shell: stable maximum width and no stretch from sparse content. */
 .portal-workspace[data-mode=customer] .pc-content{width:100%;min-width:0}.portal-workspace[data-mode=customer] .pc-content>main:not(.reader-store){width:100%;max-width:1180px;margin-inline:auto;min-width:0;box-sizing:border-box}.portal-workspace[data-mode=customer] .pc-top,.portal-workspace[data-mode=customer] .pc-nav{width:100%;max-width:1180px}.portal-workspace[data-mode=customer] .pc-content :is(.ink-order-list,.ink-order,.ink-order-header,.ink-order-total){min-width:0;max-width:100%;overflow-wrap:anywhere}.portal-workspace[data-mode=customer] .pc-content .ink-order-list{width:100%;max-width:900px}.portal-workspace[data-mode=customer] .pc-content .ink-order-header{flex-wrap:wrap;gap:12px}.portal-workspace[data-mode=customer] .pc-content .ink-order-total{max-width:100%}@media(max-width:480px){.portal-workspace[data-mode=customer] .pc-content>main:not(.reader-store){padding-inline:14px}}
+
+/* Longer department name must fit with account controls, including supplier mode. */
+.portal-workspace .pc-brand{min-width:0;white-space:normal;overflow-wrap:anywhere;font-size:clamp(1rem,2.2vw,1.42rem);line-height:1.2}.portal-workspace .pc-account{flex-shrink:1;min-width:0;max-width:55%}.portal-workspace .pc-account>summary{min-width:0}
