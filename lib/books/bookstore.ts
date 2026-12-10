@@ -16,3 +16,5 @@ export function bookstoreHref(p:ReturnType<typeof browseParams>,work:string|null
 export const kindLabel=(kind:string)=>kind==="MANGA"?"Manga":kind==="LIGHT_NOVEL"?"Light novel":"Book";
 export const formatLabel=(format:string)=>format==="digital"?"Digital":format==="print"?"Print":"Free reading";
 export const displayTitle=(title:Pick<Title,"title"|"demo">)=>title.demo?title.title.replace(/\s*\[SCHOOL DEMO\]\s*$/i,""):title.title;
+
+export const canWishlistEdition=(entry:Pick<Edition,"format"|"owned">)=>entry.format==="print"||(entry.format==="digital"&&!entry.owned);
