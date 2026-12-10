@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {demoCover} from "../lib/books/covers.ts";
 import {existsSync} from "node:fs";
-import {browseParams,bookstoreHref,displayTitle,canWishlistEdition,normalizeFilters,filterDescription,priceVaries} from "../lib/books/bookstore.ts";
+import {browseParams,bookstoreHref,displayTitle,canWishlistEdition,normalizeFilters,filterDescription,priceVaries,toggleBrowseFilter} from "../lib/books/bookstore.ts";
 test("filter parameters validated and title route preserves browse filters",()=>{const p=browseParams(" Tide ","LIGHT_NOVEL","digital","print/a", "2");assert.deepEqual(p,{genre:"all",q:"Tide",kind:"LIGHT_NOVEL",format:"digital",work:"print/a",page:2});assert.equal(bookstoreHref(p,null),"/portal?q=Tide&kind=LIGHT_NOVEL&format=digital");assert.equal(bookstoreHref(p,p.work,2),"/portal?q=Tide&kind=LIGHT_NOVEL&format=digital&work=print%2Fa&page=2");assert.equal(browseParams("", "wrong", "wrong", "x".repeat(161), "0").work,null);assert.equal(browseParams("", "wrong", "wrong", "", "999999").page,100000);});
 test("demo suffix only omitted when verified demo flag",()=>{assert.equal(displayTitle({title:"Tide [SCHOOL DEMO]",demo:true}),"Tide");assert.equal(displayTitle({title:"Tide [SCHOOL DEMO]",demo:false}),"Tide [SCHOOL DEMO]");});
 
@@ -24,4 +24,14 @@ test("genre combines with query, kind and format, persists across routes and val
  assert.equal(bookstoreHref(p,null,1,"/books"),"/books?genre=mystery&q=Tide&kind=LIGHT_NOVEL&format=digital");
  assert.equal(browseParams("",undefined,undefined,undefined,undefined,"invalid").genre,"all");
  assert.match(filterDescription(p),/Mystery/);
+});
+
+test("filter link toggles selected criterion off, preserves others and resets pagination",()=>{
+ const p=browseParams("Tide","LIGHT_NOVEL","digital",undefined,"4","mystery");
+ const off=toggleBrowseFilter(p,"genre","mystery");
+ assert.equal(bookstoreHref(off,null,1,"/books"),"/books?q=Tide&kind=LIGHT_NOVEL&format=digital");
+ assert.equal(off.page,1);
+ assert.equal(bookstoreHref(toggleBrowseFilter(off,"genre","adventure"),null,1,"/books"),"/books?genre=adventure&q=Tide&kind=LIGHT_NOVEL&format=digital");
+ assert.equal(bookstoreHref(toggleBrowseFilter(p,"format","digital"),null,1),"/portal?genre=mystery&q=Tide&kind=LIGHT_NOVEL");
+ assert.equal(bookstoreHref(toggleBrowseFilter(p,"kind","LIGHT_NOVEL"),null,1),"/portal?genre=mystery&q=Tide&format=digital");
 });

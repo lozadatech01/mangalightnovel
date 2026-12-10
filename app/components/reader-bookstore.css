@@ -86,3 +86,19 @@
 .reader-store .store-detail-genres{font-size:.84rem;color:var(--store-muted);margin-top:8px}
 @media(max-width:599px){.reader-store .store-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px}.reader-store .store-title-card{max-width:184px;padding:8px}.reader-store .store-chip-row{grid-template-columns:minmax(0,1fr);gap:4px}.reader-store .store-chip-label{padding-top:0}.reader-store button.store-chip{padding-inline:10px}}
 @media(max-width:300px){.reader-store .store-grid{grid-template-columns:minmax(0,184px)}}
+
+/* Compact, URL-driven filter navigation. No redundant All options or local filter state. */
+.reader-store .store-search-form{gap:8px}
+.reader-store .store-search-line{gap:6px;align-items:stretch}
+.reader-store .store-search-field input{min-height:40px;padding-block:7px}
+.reader-store .store-search-submit{min-height:40px;padding:6px 15px;flex:none}
+.reader-store .store-filter-groups{gap:5px}
+.reader-store .store-chip-row{grid-template-columns:50px minmax(0,1fr);gap:7px;align-items:start}
+.reader-store .store-chip-label{padding-top:7px;font-size:.76rem}
+.reader-store .store-chip-list{gap:5px}
+.reader-store a.store-chip{display:inline-flex;align-items:center;justify-content:center;gap:3px;box-sizing:border-box;min-height:32px;max-width:100%;padding:4px 10px;border:1px solid var(--store-line);border-radius:5px;background:var(--store-paper);color:var(--store-ink);font:550 .79rem/1.35 system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:normal;touch-action:manipulation}
+.reader-store a.store-chip[data-selected=true]{background:var(--store-accent);border-color:var(--store-accent);color:#fff}
+.reader-store a.store-chip:hover:not([data-selected=true]){border-color:var(--store-accent);color:var(--store-accent)}
+.reader-store a.store-chip:active{filter:brightness(.93)}
+@media(max-width:599px){.reader-store .store-chip-row{grid-template-columns:44px minmax(0,1fr);gap:5px}.reader-store a.store-chip{padding-inline:8px}.reader-store .store-search-submit{padding-inline:12px}}
+@media(pointer:coarse){.reader-store a.store-chip,.reader-store .store-search-submit,.reader-store .store-search-field input{min-height:44px}.reader-store .store-chip-label{padding-top:13px}}

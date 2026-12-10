@@ -26,3 +26,8 @@ export function normalizeFilters(input:{q:string;kind:BookKind;format:BookFormat
 export function filterDescription(p:ReturnType<typeof browseParams>){return [p.q?"“"+p.q+"”":"",p.kind!=="all"?kindLabel(p.kind):"",p.format!=="all"?formatLabel(p.format):"",p.genre!=="all"?genreLabel(p.genre):""].filter(Boolean).join(" · ");}
 
 export function priceVaries(t:Pick<Title,"min_price"|"max_price">){return t.min_price!==null&&(typeof t.max_price==="number"&&t.max_price>t.min_price);}
+
+/** Toggle a single committed criterion, preserving the others and the submitted search. */
+export function toggleBrowseFilter<K extends "kind"|"format"|"genre">(p:ReturnType<typeof browseParams>,key:K,value:ReturnType<typeof browseParams>[K]){
+ return {...p,[key]:p[key]===value?"all":value,work:null,page:1};
+}
