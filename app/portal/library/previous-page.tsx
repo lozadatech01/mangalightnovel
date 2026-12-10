@@ -1,4 +1,5 @@
 import {WorkspaceEmpty} from "@/app/components/workspace-heading";
+import {Wishlist} from "@/app/components/saved-items";
 import {BookOpen,ArrowRight,Check,LockKeyhole} from "lucide-react";
 import Link from "@/app/components/workspace-link";
 import {redirect} from "next/navigation";
@@ -23,7 +24,7 @@ function LibraryBook({entry:e}:{entry:LibraryEntry}){
 }
 export default async function Library({searchParams}:{searchParams:Promise<{page?:string;state?:string;view?:string}>}){
  const {user,account}=await requirePortal();if(account.account_type!=="reader")redirect("/portal");
- const p=await searchParams;if(p.view==="saved")redirect("/portal?view=wishlist");
+ const p=await searchParams;if(p.view==="saved")redirect("/portal/library#wishlist");
  const state=libraryState(p.state),page=pageNumber(p.page);
  const href=(s:string=state,n=1)=>"/portal/library"+(s==="all"&&n===1?"":"?"+new URLSearchParams({...(s!=="all"?{state:s}:{}),...(n>1?{page:String(n)}:{})}));
  const r=await createAdminClient()?.rpc("reader_library_workspace",{p_actor:user.id,p_state:state,p_page:page});
@@ -34,5 +35,6 @@ export default async function Library({searchParams}:{searchParams:Promise<{page
  <section className="library-shelf" aria-label="Your digital books">{data.entries.length?data.entries.slice(0,24).map(e=><LibraryBook key={e.edition_id} entry={e}/>):<WorkspaceEmpty kind="books" title={data.counts.all===0?"Your bookshelf is empty":page>1?"No more books":"No books in this category"} description={data.counts.all===0?"Purchased digital editions appear here when reading access is available.":"Choose another reading status."} href={data.counts.all===0?"/portal":"/portal/library"} action={data.counts.all===0?"Browse books":"All books"}/>}</section>
  {(page>1||data.entries.length>24)&&<nav className="store-pages" aria-label="Library pages">{page>1&&<Link href={href(state,page-1)}>Previous</Link>}<span>Page {page}</span>{data.entries.length>24&&<Link href={href(state,page+1)}>Next</Link>}</nav>}
  </>}
+ <Wishlist account={user.id} embedded/>
  </main>;
 }
