@@ -1,0 +1,18 @@
+export const kinds=["all","MANGA","LIGHT_NOVEL"] as const;
+export const formats=["all","digital","print","free"] as const;
+export type BookKind=typeof kinds[number];
+export type BookFormat=typeof formats[number];
+export type Title={work_id:string;title:string;kind:string;volume_count:number;free_count:number;formats:Exclude<BookFormat,"all">[];min_price:number|null;owned:boolean;demo:boolean};
+export type Edition={id:string;title:string;position:number;format:Exclude<BookFormat,"all">;price:number|null;shipping:number;owned:boolean;demo:boolean;read_id:string|null};
+export type StoreResult={titles:Title[];title:Title|null;entries:Edition[]};
+export function browseParams(q?:string,kind?:string,format?:string,work?:string,page?:string){
+ return {q:typeof q==="string"?q.trim().slice(0,100):"",kind:kinds.includes(kind as BookKind)?kind as BookKind:"all" as const,format:formats.includes(format as BookFormat)?format as BookFormat:"all" as const,work:typeof work==="string"&&work.trim()&&work.length<=160?work:null,page:typeof page==="string"&&/^[1-9]\d{0,5}$/.test(page)?Math.min(Number(page),100000):1};
+}
+export function bookstoreHref(p:ReturnType<typeof browseParams>,work:string|null=p.work,page=1){
+ const query=new URLSearchParams();
+ if(p.q)query.set("q",p.q);if(p.kind!=="all")query.set("kind",p.kind);if(p.format!=="all")query.set("format",p.format);if(work)query.set("work",work);if(page>1)query.set("page",String(page));
+ return "/portal"+(query.size?"?"+query.toString():"");
+}
+export const kindLabel=(kind:string)=>kind==="MANGA"?"Manga":kind==="LIGHT_NOVEL"?"Light novel":"Book";
+export const formatLabel=(format:string)=>format==="digital"?"Digital":format==="print"?"Print":"Free reading";
+export const displayTitle=(title:Pick<Title,"title"|"demo">)=>title.demo?title.title.replace(/\s*\[SCHOOL DEMO\]\s*$/i,""):title.title;

@@ -10,5 +10,5 @@ export default function SearchHistory({account,query}:{account:string;query:stri
  const recent=terms(useSyncExternalStore(subscribe,read,()=>"[]"));
  useEffect(()=>{const q=query.trim().slice(0,100);if(!q)return;try{const old=terms(localStorage.getItem(key)??"[]");localStorage.setItem(key,JSON.stringify([q,...old.filter(t=>t.toLowerCase()!==q.toLowerCase())].slice(0,8)));window.dispatchEvent(new Event(event));}catch{}},[key,query]);
  if(!recent.length)return null;
- return <section className="sr-card" aria-label="Recent searches"><p><strong>Recent searches</strong> · <small>On this browser</small></p><div className="sr-actions">{recent.map(t=><Link key={t} className="sr-link" href={"/portal?"+new URLSearchParams({q:t})}>{t}</Link>)}<button type="button" onClick={()=>{try{localStorage.removeItem(key);window.dispatchEvent(new Event(event));}catch{}}}>Clear history</button></div></section>;
+ return <details className="ink-quiet-disclosure bookstore-recent"><summary>Recent searches</summary><div className="sr-actions">{recent.map(t=><Link key={t} className="sr-link" href={"/portal?"+new URLSearchParams({q:t})}>{t}</Link>)}<button type="button" onClick={()=>{try{localStorage.removeItem(key);window.dispatchEvent(new Event(event));}catch{}}}>Clear history</button></div><small>Saved on this browser.</small></details>;
 }
