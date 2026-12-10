@@ -1,6 +1,7 @@
 import {WorkspaceEmpty} from "@/app/components/workspace-heading";
+import BookJacket from "@/app/components/book-jacket";
 import {Wishlist,WishlistFilterLinks} from "@/app/components/saved-items";
-import {BookOpen,ArrowRight,Check,LockKeyhole} from "lucide-react";
+import {ArrowRight,Check,LockKeyhole} from "lucide-react";
 import Link from "@/app/components/workspace-link";
 import {redirect} from "next/navigation";
 import {requirePortal} from "@/lib/auth/authorization";
@@ -14,7 +15,7 @@ function LibraryBook({entry:e}:{entry:LibraryEntry}){
  const action=readingAction(e);
  return <article className="library-book">
  <div className="library-book-overview">
- <div className="store-jacket" data-kind={e.kind} aria-hidden="true"><div className="store-jacket-inner"><span>LOXADA INK</span><BookOpen size={24} strokeWidth={1.3}/><strong>{displayTitle(e)}</strong><small>{kindLabel(e.kind)}</small></div></div>
+ <BookJacket title={e}/>
  <div className="library-book-info"><p className="store-meta">{kindLabel(e.kind)}{e.demo?" · Classroom demo":""}</p><h2>{displayTitle(e)}</h2><p className="store-muted">Volume {e.volume_number} · {e.chapter_count} {e.chapter_count===1?"chapter":"chapters"}</p>
  <div className="library-progress"><div><span>{stateLabel[e.state]}</span><span>{e.completed_count}/{e.chapter_count} chapters completed</span></div>{e.chapter_count>0&&<progress aria-label={displayTitle(e)+" chapter completion"} value={e.completed_count} max={e.chapter_count}/>}</div>
  {action?<div className="library-next"><Link className="store-primary" prefetch={false} href={"/portal/read/"+action.chapter.id+"?open=1"}>{action.label}<ArrowRight size={17} aria-hidden="true"/></Link><small>{action.detail}</small></div>:<p className="library-unavailable"><LockKeyhole size={16} aria-hidden="true"/>Reading access unavailable. <Link href="/portal/order-support">Get support</Link></p>}</div>

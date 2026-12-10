@@ -5,7 +5,7 @@ import {Search,X} from "lucide-react";
 import {browseParams,bookstoreHref,normalizeFilters,type BookKind,type BookFormat} from "@/lib/books/bookstore";
 
 type Filters={q:string;kind:BookKind;format:BookFormat};
-export default function StoreFilters({query,kind,format,page}:{query:string;kind:BookKind;format:BookFormat;page:number}){
+export default function StoreFilters({query,kind,format,page,route="/portal",publicView=false}:{query:string;kind:BookKind;format:BookFormat;page:number;route?:"/portal"|"/books";publicView?:boolean}){
  const router=useRouter();
  const [draft,setDraft]=useState<Filters>({q:query,kind,format});
  const latest=useRef(draft);
@@ -13,7 +13,7 @@ export default function StoreFilters({query,kind,format,page}:{query:string;kind
  const composing=useRef(false);
  const [pending,startTransition]=useTransition();
  const [debouncing,setDebouncing]=useState(false);
- const currentHref=bookstoreHref(browseParams(query,kind,format),null,page);
+ const currentHref=bookstoreHref(browseParams(query,kind,format),null,page,route);
 
  const cancelTimer=()=>{if(timer.current!==null){clearTimeout(timer.current);timer.current=null;}};
  useEffect(()=>()=>{if(timer.current!==null)clearTimeout(timer.current);},[]);
@@ -27,7 +27,7 @@ export default function StoreFilters({query,kind,format,page}:{query:string;kind
   cancelTimer();setDebouncing(false);
   const normalized=normalizeFilters(next);
   change(normalized);
-  const href=bookstoreHref(browseParams(normalized.q,normalized.kind,normalized.format),null,1);
+  const href=bookstoreHref(browseParams(normalized.q,normalized.kind,normalized.format),null,1,route);
   if(href===currentHref&&!pending)return;
   startTransition(()=>{if(history==="push")router.push(href,{scroll:false});else router.replace(href,{scroll:false});});
  }
@@ -40,14 +40,14 @@ export default function StoreFilters({query,kind,format,page}:{query:string;kind
  function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();apply(latest.current);}
  const busy=pending||debouncing;
  const hasFilters=!!draft.q||draft.kind!=="all"||draft.format!=="all";
- return <form action="/portal" method="get" onSubmit={submit} className="store-search-form">
+ return <form action={route} method="get" onSubmit={submit} className="store-search-form">
   <div className="store-search-line">
    <label className="store-search-field"><span className="sr-only">Search by title</span><Search size={22} aria-hidden="true"/><input type="search" name="q" placeholder="Search titles" value={draft.q} maxLength={100} onChange={e=>schedule({...latest.current,q:e.target.value})} onCompositionStart={()=>{composing.current=true;cancelTimer();setDebouncing(false);}} onCompositionEnd={e=>{composing.current=false;schedule({...latest.current,q:e.currentTarget.value});}}/></label>
    <button className="store-primary" type="submit">Search</button>
   </div>
   <div className="store-filters">
    <label>Story type<select name="kind" value={draft.kind} onChange={e=>{const next={...latest.current,kind:e.target.value as BookKind};change(next);apply(next,"push");}}><option value="all">All stories</option><option value="MANGA">Manga</option><option value="LIGHT_NOVEL">Light novels</option></select></label>
-   <label>Format<select name="format" value={draft.format} onChange={e=>{const next={...latest.current,format:e.target.value as BookFormat};change(next);apply(next,"push");}}><option value="all">All formats</option><option value="digital">Digital</option><option value="print">Print</option><option value="free">Free reading</option></select></label>
+   <label>Format<select name="format" value={draft.format} onChange={e=>{const next={...latest.current,format:e.target.value as BookFormat};change(next);apply(next,"push");}}><option value="all">All formats</option><option value="digital">Digital</option><option value="print">Print</option>{!publicView&&<option value="free">Free reading</option>}</select></label>
    {hasFilters&&<button type="button" className="store-reset" onClick={()=>{const next:Filters={q:"",kind:"all",format:"all"};change(next);apply(next,"push");}}><X size={15} aria-hidden="true"/>Clear filters</button>}
    <span className="store-filter-status" role="status" aria-live="polite">{busy?"Updating results…":""}</span>
   </div>
