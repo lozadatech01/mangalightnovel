@@ -21,9 +21,9 @@ export default function StoreFilters({query,kind,format,genre,route="/portal",pu
    <button className="store-primary store-search-submit" type="submit">Search</button>
   </Form>
   <div className="store-filter-groups">
-   <div className="store-chip-row" role="group" aria-label="Story type"><span className="store-chip-label" aria-hidden="true">Story</span><div className="store-chip-list">{kinds.map(([value,label])=>chip("kind",value,label))}</div></div>
-   <div className="store-chip-row" role="group" aria-label="Format"><span className="store-chip-label" aria-hidden="true">Format</span><div className="store-chip-list">{formats.map(([value,label])=>chip("format",value,label))}</div></div>
-   <div className="store-chip-row" role="group" aria-label="Genre"><span className="store-chip-label" aria-hidden="true">Genre</span><div className="store-chip-list">{genres.filter(value=>value!=="all").map(value=>chip("genre",value,genreLabel(value)))}</div></div>
+   <div className="store-quick-filters"><div className="store-chip-row" role="group" aria-label="Story type"><span className="store-chip-label" aria-hidden="true">Story</span><div className="store-chip-list">{kinds.map(([value,label])=>chip("kind",value,label))}</div></div>
+   <div className="store-chip-row" role="group" aria-label="Format"><span className="store-chip-label" aria-hidden="true">Format</span><div className="store-chip-list">{formats.map(([value,label])=>chip("format",value,label))}</div></div></div>
+   <div className="store-chip-row store-genre-group" role="group" aria-label="Genre"><span className="store-chip-label" aria-hidden="true">Genre</span><div className="store-chip-list">{genres.filter(value=>value!=="all").map(value=>chip("genre",value,genreLabel(value)))}</div></div>
   </div>
  </div>;
 }

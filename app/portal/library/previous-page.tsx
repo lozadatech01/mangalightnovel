@@ -16,7 +16,7 @@ function LibraryBook({entry:e}:{entry:LibraryEntry}){
  return <article className="library-book">
  <div className="library-book-overview">
  <BookJacket title={e}/>
- <div className="library-book-info"><p className="store-meta">{kindLabel(e.kind)}{e.demo?" · Classroom demo":""}</p><h2>{displayTitle(e)}</h2><p className="store-muted">Volume {e.volume_number} · {e.chapter_count} {e.chapter_count===1?"chapter":"chapters"}</p>
+ <div className="library-book-info"><p className="store-meta">{kindLabel(e.kind)}</p><h2>{displayTitle(e)}</h2><p className="store-muted">Volume {e.volume_number} · {e.chapter_count} {e.chapter_count===1?"chapter":"chapters"}</p>
  <div className="library-progress"><div><span>{stateLabel[e.state]}</span><span>{e.completed_count}/{e.chapter_count} chapters completed</span></div>{e.chapter_count>0&&<progress aria-label={displayTitle(e)+" chapter completion"} value={e.completed_count} max={e.chapter_count}/>}</div>
  {action?<div className="library-next"><Link className="store-primary" prefetch={false} href={"/portal/read/"+action.chapter.id+"?open=1"}>{action.label}<ArrowRight size={17} aria-hidden="true"/></Link><small>{action.detail}</small></div>:<p className="library-unavailable"><LockKeyhole size={16} aria-hidden="true"/>Reading access unavailable. <Link href="/portal/order-support">Get support</Link></p>}</div>
  </div>

@@ -18,6 +18,6 @@ export default function PurchaseForm({offer,order,ready,school=false}:{offer:Boo
  ] as const).map(([key,label,auto])=><label key={key}>{label}<input name={key} type={key==="phone"?"tel":"text"} autoComplete={auto} maxLength={key==="postal"?4:160} pattern={key==="postal"?"[0-9]{4}":key==="phone"?"\\+?[0-9]{10,13}":undefined} required/></label>)}</fieldset>}</>:<input type="hidden" name="qty" value={1}/>}
  <dl className="sr-facts"><div><dt>Item subtotal</dt><dd>{price(e.item_net*qty)}</dd></div><div><dt>Sales tax</dt><dd>{price(e.unit_tax*qty)}</dd></div>
  {e.format==="print" && <div><dt>Delivery</dt><dd>{price(e.shipping)}</dd></div>}<div><dt>Total</dt><dd aria-live="polite">{price((e.item_net+e.unit_tax)*qty+e.shipping)}</dd></div></dl>
- {ready&&!state.unavailable?<SubmitButton disabled={pending||!valid} pendingLabel="Preparing payment…">{school?"Simulate payment":"Continue to payment"}</SubmitButton>:<p role="status">{e.school_demo?"This classroom offer requires an eligible school demonstration account.":"Online payment is currently unavailable."}</p>}
+ {ready&&!state.unavailable?<SubmitButton disabled={pending||!valid} pendingLabel="Preparing payment…">{school?"Confirm practice purchase":"Continue to payment"}</SubmitButton>:<p role="status">{e.school_demo?"This practice purchase is unavailable for your account.":"Online payment is currently unavailable."}</p>}
  </form>;
 }
