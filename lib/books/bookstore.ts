@@ -18,3 +18,6 @@ export const formatLabel=(format:string)=>format==="digital"?"Digital":format===
 export const displayTitle=(title:Pick<Title,"title"|"demo">)=>title.demo?title.title.replace(/\s*\[SCHOOL DEMO\]\s*$/i,""):title.title;
 
 export const canWishlistEdition=(entry:Pick<Edition,"format"|"owned">)=>entry.format==="print"||(entry.format==="digital"&&!entry.owned);
+
+export function normalizeFilters(input:{q:string;kind:BookKind;format:BookFormat}){const p=browseParams(input.q,input.kind,input.format);return {q:p.q,kind:p.kind,format:p.format};}
+export function filterDescription(p:ReturnType<typeof browseParams>){return [p.q?"“"+p.q+"”":"",p.kind!=="all"?kindLabel(p.kind):"",p.format!=="all"?formatLabel(p.format):""].filter(Boolean).join(" · ");}

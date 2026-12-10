@@ -39,3 +39,5 @@
 .reader-store .store-wishlist{max-width:850px}.reader-store .store-search-region{max-width:900px}.reader-store .store-filter-status:empty{min-height:0}
 @media(max-width:600px){.reader-store .store-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),350px))}.reader-store .store-title-card{grid-template-columns:84px minmax(0,1fr)}.reader-store .store-detail{grid-template-columns:minmax(80px,110px) minmax(0,1fr)}}
 @media(max-width:360px){.pc-content>.reader-store{padding-inline:12px}.reader-store .store-title-card{grid-template-columns:72px minmax(0,1fr);gap:9px;padding:10px}.reader-store .store-title-card .store-jacket-inner strong{font-size:.65rem}.reader-store .store-title-body h2{font-size:1rem}.reader-store .store-detail{grid-template-columns:80px minmax(0,1fr)}}
+
+.reader-store .store-result-count{font-size:.86rem;line-height:1.5;overflow-wrap:anywhere}.reader-store .store-filters label select{cursor:pointer}.reader-store .store-filter-status{min-width:0;overflow-wrap:anywhere}
