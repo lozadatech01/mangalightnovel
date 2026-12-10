@@ -1,5 +1,6 @@
 "use server";
 import {redirect} from "next/navigation";
+import {revalidatePath} from "next/cache";
 import {requireSupplierPortal} from "@/lib/auth/authorization";
 import {isSupplier} from "@/lib/portal/config";
 const str=(form:FormData,key:string)=>String(form.get(key)??"").trim();
@@ -23,5 +24,6 @@ export async function submitSupplierApplication(form:FormData) {
   ? await db.from("supplier_applications").update({...values,status:"pending"}).eq("user_id",user.id).eq("status","needs_info").select("id").single()
   : await db.from("supplier_applications").insert({...values,user_id:user.id}).select("id").single();
  if(result.error || !result.data) redirect("/portal/application?error=database");
+ revalidatePath("/portal","layout");
  redirect("/portal/application?notice=submitted");
 }

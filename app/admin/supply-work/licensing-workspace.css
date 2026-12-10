@@ -1,0 +1,16 @@
+.licensing-workspace{--license-ink:#30271f;--license-muted:#6a6058;--license-accent:#84273c;--license-line:#ddd5cb;display:grid;gap:18px;max-width:1040px;min-width:0;width:100%;color:var(--license-ink)}
+.licensing-workspace .licensing-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+.licensing-heading h2{font-family:Georgia,serif;font-size:clamp(1.65rem,3vw,2.3rem);margin:0;overflow-wrap:anywhere}.licensing-heading p,.licensing-stage-head p{margin:5px 0;color:var(--license-muted)}
+.licensing-state{display:inline-flex;align-items:center;font-size:.8rem;font-weight:650;border:1px solid var(--license-line,#ddd5cb);border-radius:6px;padding:6px 10px;color:#604b41;background:#f5f0e9}
+.licensing-back{display:inline-flex;align-items:center;min-height:44px;width:fit-content;color:#84273c;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.licensing-workspace .licensing-stage{border-left:3px solid #84273c;background:#fffdfa}
+.licensing-stage-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.licensing-stage-head h3{font-size:1.25rem;margin:5px 0 10px}.licensing-stage-head .licensing-kicker{font-size:.77rem;text-transform:uppercase;letter-spacing:.06em;font-weight:650}
+.licensing-workspace .licensing-secondary summary{font-weight:650;cursor:pointer;min-height:44px;padding:10px 0}
+.licensing-workspace .licensing-form{max-width:740px;gap:16px}.licensing-form label{min-width:0}.licensing-form small{font-weight:400;color:#6a6058}
+.licensing-workspace .licensing-primary,.sr-card .licensing-primary{min-height:44px;background:#84273c!important;color:#fff!important;border:1px solid #84273c!important;border-radius:7px;padding:10px 15px;font-weight:650;cursor:pointer}
+.licensing-workspace .licensing-primary:disabled,.sr-card .licensing-primary:disabled{opacity:.55;cursor:not-allowed}
+.licensing-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.licensing-form fieldset{min-width:0;padding:14px;border:1px solid #ddd5cb;border-radius:8px}.licensing-form legend{font-weight:650;padding:0 6px}
+.licensing-workspace :focus-visible{outline:3px solid #84273c;outline-offset:3px}
+@media(max-width:600px){.licensing-workspace{gap:12px}.licensing-grid{grid-template-columns:1fr}.licensing-primary{width:100%}}

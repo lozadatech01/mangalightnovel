@@ -1,0 +1,3 @@
+# Remembered account switching
+
+Explicit trusted-device addition; maximum five identities including current (four inactive). Inactive refresh credentials kept only in host-only Secure HttpOnly SameSite Strict cookies for 24 hours; no passwords or access tokens stored separately. Each one-tap restore refreshes through Supabase, verifies matching user, confirmation and existing role routing before replacing active SSR session. Sign out clears remembered slots; Remove revokes local inactive session when possible. Expired/revoked accounts require sign-in. Independent sites and one active identity per browser origin; no role bypass. Browser acceptance required.

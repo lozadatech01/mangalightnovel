@@ -1,0 +1,46 @@
+begin;
+do $test$
+declare reader_id uuid:=gen_random_uuid(); other_id uuid:=gen_random_uuid(); maker uuid:=gen_random_uuid(); reviewer uuid:=gen_random_uuid(); vol uuid:=gen_random_uuid(); ed uuid:=gen_random_uuid(); ord uuid:=gen_random_uuid(); pending_order uuid:=gen_random_uuid(); missing_payment uuid; req uuid; proposal uuid; receipt uuid:=gen_random_uuid(); k text:='rollback-'||gen_random_uuid()::text; t timestamptz:=now()-interval '1 hour'; confirmed timestamptz; result jsonb;
+begin
+ insert into auth.users(id,email,email_confirmed_at,raw_user_meta_data,raw_app_meta_data) values(reader_id,k||'r@example.invalid',now(),'{}','{}'),(other_id,k||'o@example.invalid',now(),'{}','{}'),(maker,k||'m@example.invalid',now(),'{}','{}'),(reviewer,k||'f@example.invalid',now(),'{}','{}');
+ insert into public.portal_accounts(user_id,account_type,display_name,status) values(reader_id,'reader','Rollback reader','active'),(other_id,'reader','Rollback other','active') on conflict(user_id) do update set account_type='reader',status='active';
+ insert into public.staff_roles(user_id,role) values(maker,'dept_admin'),(reviewer,'dept_admin');
+ insert into manga_analytics.dim_work(work_id,title,content_kind) values(k,'Rollback title','MANGA');
+ insert into book_sales.volumes(volume_id,work_id,volume_number,title) values(vol,k,1,'Rollback volume');
+ insert into book_sales.editions(edition_id,volume_id,format,offer_revision,supplier_key,item_net,unit_tax,shipping,terms_ref,rights_ref,holder_bps,sale_from,sale_until,continued_access) values(ed,vol,'digital',1,k,1000,0,0,k,k,8000,t,now()+interval '1 day',true);
+ insert into book_sales.orders(order_id,reader_id,edition_id,offer_revision,qty,item_net,unit_tax,shipping,holder_bps,terms_ref,rights_ref,supplier_key,status,created_at,expires_at,unlocked_at) values(ord,reader_id,ed,1,1,1000,0,0,8000,k,k,k,'unlocked',t,t+interval '15 minutes',t);
+
+ insert into book_sales.payments(provider,charge,order_id,amount,currency,confirmed_at,evidence,outcome) values('rollback',k,ord,1000,'PHP',t,k,'fulfilled');
+ insert into commercial_work.delegation(user_id,scope,authority_ref,valid_from,valid_until) values(maker,'payment','rollback',now()-interval '1 day',now()+interval '1 day'),(maker,'rights','rollback',now()-interval '1 day',now()+interval '1 day'),(maker,'finance','rollback',now()-interval '1 day',now()+interval '1 day'),(reviewer,'finance','rollback',now()-interval '1 day',now()+interval '1 day');
+ perform set_config('request.jwt.claim.sub',reader_id::text,true);
+ begin perform public.book_digital_remedy_workspace('open',1);raise exception 'TEST FAIL reader accessed staff queue';exception when insufficient_privilege then null;end;
+ perform set_config('request.jwt.claim.sub',maker::text,true);
+ begin perform public.book_propose_digital_remedy(ord,'test');raise exception 'TEST FAIL available edition';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ update book_sales.editions set offer_revision=2,paused_at=clock_timestamp() where edition_id=ed;
+ if book_sales.digital_remedy_snapshot(ord) is not null then raise exception 'Paused sale treated as lost access';end if;
+ update book_sales.editions set offer_revision=3,continued_access=false,rights_ref=k||'withdrawn' where edition_id=ed;
+ result:=public.book_orders(reader_id,1);
+ if not exists(select 1 from jsonb_array_elements(result) x where x->>'order_id'=ord::text and x->>'access_unavailable'='true') then raise exception 'Customer unavailable access missing';end if;
+ result:=public.book_digital_remedy_workspace('open',1);
+ if not exists(select 1 from jsonb_array_elements(result->'rows') x where x->>'order_id'=ord::text and x->>'remedy_status'='eligible') then raise exception 'Affected purchase not found';end if;
+ begin perform book_sales.confirm_refund(receipt,ord,'rollback',k,k||'refund',clock_timestamp(),1000,'test');raise exception 'TEST FAIL refund bypass';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ proposal:=public.book_propose_digital_remedy(ord,'test evidence');
+ begin perform public.book_review_digital_remedy(proposal,true,'test rights','test finance');raise exception 'TEST FAIL self approval';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ perform set_config('request.jwt.claim.sub',reviewer::text,true);
+ begin perform public.book_review_digital_remedy(proposal,true,'test rights','test finance');raise exception 'TEST FAIL missing rights delegation';exception when insufficient_privilege then null;end;
+ insert into commercial_work.delegation(user_id,scope,authority_ref,valid_from,valid_until) values(reviewer,'rights','rollback',now()-interval '1 day',now()+interval '1 day');
+ perform public.book_review_digital_remedy(proposal,true,'independent rights evidence','independent finance evidence');
+ if (select access_revoked_at from book_sales.orders where order_id=ord) is not null or exists(select 1 from book_sales.sale_credits where order_id=ord) then raise exception 'Approval changed entitlement or credited sale prematurely';end if;
+ begin perform book_sales.confirm_refund(receipt,ord,'rollback',k,k||'refund',clock_timestamp(),999,'test');raise exception 'TEST FAIL wrong amount';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ begin update book_sales.editions set offer_revision=4,continued_access=true where edition_id=ed;
+ perform book_sales.confirm_refund(receipt,ord,'rollback',k,k||'refund',clock_timestamp(),1000,'test');raise exception 'TEST FAIL changed source';exception when others then if sqlerrm like 'TEST FAIL%' then raise;end if;end;
+ confirmed:=clock_timestamp();
+ if not book_sales.confirm_refund(receipt,ord,'rollback',k,k||'refund',confirmed,1000,'test provider evidence') then raise exception 'Exact refund failed';end if;
+ if not book_sales.confirm_refund(receipt,ord,'rollback',k,k||'refund',confirmed,1000,'test provider evidence') then raise exception 'Replay failed';end if;
+ if (select count(*) from book_sales.refunds where order_id=ord)<>1 or (select count(*) from book_sales.sale_credits where order_id=ord)<>1 or not exists(select 1 from book_sales.digital_remedy_receipt x join book_sales.sale_credits c on c.credit_id=x.credit_id where x.proposal_id=proposal and x.refund_id=receipt and c.item_net_centavos=1000) then raise exception 'Cash and credit not linked exactly';end if;
+ if (select status from book_sales.orders where order_id=ord)<>'refunded' or (select access_revoked_at from book_sales.orders where order_id=ord) is distinct from confirmed then raise exception 'Entitlement not revoked';end if;
+ if (select sum(rights_holder_centavos) from book_sales.digital_supplier_statement where supplier_key=k)<>0 or (select sum(credited_centavos) from book_sales.digital_supplier_statement where supplier_key=k)<>1000 then raise exception 'Royalty reversal mismatch';end if;
+ result:=public.book_digital_remedy_workspace('history',1);
+ if not exists(select 1 from jsonb_array_elements(result->'rows') x where x->>'proposal_id'=proposal::text and x->>'remedy_status'='confirmed') then raise exception 'Remedy history missing';end if;
+end $test$;
+rollback;

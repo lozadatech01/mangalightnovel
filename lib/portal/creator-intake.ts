@@ -89,3 +89,13 @@ export function describeCreatorValue(value: CreatorValue) {
   return ["Loxada website", territories[value.territory as keyof typeof territories], value.from && "From " + value.from,
     value.until && "Until " + value.until].filter(Boolean).join(" · ");
 }
+
+/** Saved details, not merely visiting a step, determine whether content preparation can begin. */
+export function creatorDetailsComplete(title:string,fields:Record<string,unknown>){
+ const name=title.trim();
+ return name.length>=2&&name.length<=160&&typeof fields.language==="string"&&Object.hasOwn(languages,fields.language)&&
+ ((fields.content_kind==="MANGA"&&fields.format==="pages")||(fields.content_kind==="LIGHT_NOVEL"&&fields.format==="text"));
+}
+export function creatorDraftSection(title:string,fields:Record<string,unknown>):"details"|"content"{
+ return creatorDetailsComplete(title,fields)?"content":"details";
+}

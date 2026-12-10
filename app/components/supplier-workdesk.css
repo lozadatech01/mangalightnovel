@@ -1,0 +1,39 @@
+.supplier-desk.manga{--sw-bg:#fffdf8;--sw-ink:#493724;--sw-line:#e4d9c8;--sw-accent:#775635}
+.supplier-desk.manga .sw-focus{display:grid;gap:20px;max-width:940px;margin:24px auto 0;align-items:start}
+.supplier-desk.manga .sw-focus section{padding:clamp(18px,3vw,28px);border:1px solid var(--sw-line);background:var(--sw-bg);color:var(--sw-ink);border-radius:12px;min-width:0;display:grid;gap:20px}
+.supplier-desk.manga .sw-focus header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.supplier-desk.manga .sw-focus h2{font-family:Georgia,serif;margin:0;font-size:1.35rem;line-height:1.3}
+.supplier-desk.manga .sw-focus p{margin:4px 0 0;font-size:.94rem;line-height:1.55}
+.supplier-desk.manga .sw-primary{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;background:var(--sw-accent);color:#fffdf8;border-radius:7px;text-decoration:none;font-weight:650}
+.supplier-desk.manga .sw-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.supplier-desk.manga .sw-metrics>a{border:1px solid var(--sw-line);padding:16px;border-radius:9px;display:grid;gap:8px;min-width:0;color:var(--sw-ink);text-decoration:none}
+.supplier-desk.manga .sw-metrics>a:hover{background:#f5eee4;border-color:var(--sw-accent)}
+.supplier-desk.manga .sw-metrics strong{font-size:2rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.supplier-desk.manga .sw-metrics small{color:var(--sw-accent);line-height:1.4}
+.supplier-desk.manga .sw-text-link,.supplier-desk.manga .sw-activity-row a{color:var(--sw-accent);text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center;width:fit-content}
+.supplier-desk.manga .sw-activity-row{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-top:1px solid var(--sw-line);padding-top:14px}
+.supplier-desk.manga .sw-activity-row>div{display:grid;gap:5px;min-width:0}
+.supplier-desk.manga .sw-activity-row small{font-size:.84rem}
+.supplier-desk.manga .sw-activity-row strong{font-size:1rem}
+.supplier-desk.manga .sw-account{max-width:940px;margin:20px auto;font-size:.84rem;overflow-wrap:anywhere}
+.supplier-desk.manga :focus-visible{outline:2px solid var(--sw-accent);outline-offset:3px}
+.supplier-title-filters{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.supplier-title-filters button{min-height:44px;padding:8px 14px;border:1px solid #d9cdbc;background:#fffdf9;color:#493724;border-radius:7px;font:inherit;cursor:pointer}
+.supplier-title-filters button[aria-pressed=true]{background:#ede4d6;border-color:#775635;font-weight:650}
+.supplier-title-filters button:focus-visible{outline:2px solid #775635;outline-offset:2px}
+.supplier-create-title{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;background:#775635;color:#fffdf8!important;border-radius:7px;text-decoration:none!important;font-weight:650}
+@media(max-width:520px){.supplier-desk.manga .sw-focus{gap:14px;margin-top:16px}.supplier-desk.manga .sw-metrics>a{padding:12px}.supplier-desk.manga .sw-primary{width:100%}.supplier-title-filters{gap:5px}}
+
+/* Overview has one aligned reading column; creation belongs with title work. */
+.portal-workspace .pc-content>.supplier-desk.manga.ink-main{
+ width:100%;max-width:820px;margin:0 auto;padding:clamp(20px,4vw,40px) clamp(16px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr);align-items:start;justify-items:stretch;gap:24px;box-sizing:border-box;
+}
+.supplier-desk.manga.ink-main>.ink-main-heading{width:100%;justify-content:flex-start;padding:0}
+.supplier-desk.manga.ink-main>.sw-focus{width:100%;max-width:none;margin:0;grid-template-columns:minmax(0,1fr);justify-items:stretch;gap:16px}
+.supplier-desk.manga .sw-focus>section{width:100%;box-sizing:border-box;justify-self:stretch}
+.supplier-desk.manga .sw-titles-header>div{flex:1 1 230px;min-width:0}
+.supplier-desk.manga .sw-titles-header{align-items:flex-start}
+.supplier-desk.manga .sw-new-title{display:inline-flex;align-items:center;justify-content:center;gap:7px;flex:none;min-height:44px;padding:9px 13px;color:#84273c;background:transparent;border:1px solid #cbb8b4;border-radius:7px;font:600 .85rem/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.supplier-desk.manga .sw-new-title:hover{background:#f1e5e8;border-color:#84273c}
+.supplier-desk.manga .sw-new-title:focus-visible{outline:2px solid #84273c;outline-offset:3px}
+@media(max-width:520px){.portal-workspace .pc-content>.supplier-desk.manga.ink-main{gap:18px;padding:20px 16px}.supplier-desk.manga .sw-titles-header{gap:10px}.supplier-desk.manga .sw-titles-header>div{flex-basis:100%}.supplier-desk.manga .sw-new-title{align-self:flex-start}.supplier-desk.manga .sw-metrics>a{padding:12px}}

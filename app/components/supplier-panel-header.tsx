@@ -1,10 +1,12 @@
+import {LocalPortalChrome} from "@/app/components/portal-chrome";
+import WorkspaceSwitch from "./workspace-switch";
 import SubmitButton from "@/app/components/feedback/submit-button";
-import Link from "next/link";
+import Link from "@/app/components/workspace-link";
 import { signOut } from "@/app/actions/auth";
 import { accountLabels, supplierWorkPanelName } from "@/lib/portal/config";
 
 type SupplierPanelHeaderProps = {
-  current: "overview" | "supply" | "application" | "messages";
+  current: "overview" | "supply" | "application" | "messages" | "statements" | "payouts";
   displayName: string;
   accountType: string;
   canMessage?: boolean;
@@ -31,14 +33,20 @@ export default function SupplierPanelHeader({
         <p>{displayName} · {accountLabels[accountType] ?? "Supplier"}</p>
         {description ? <p>{description}</p> : null}
       </div>
-      <form action={signOut}>
+      <LocalPortalChrome><div><WorkspaceSwitch from="supplier"/><form action={signOut}>
         <SubmitButton className="sp-signout" pendingLabel="Signing out…">Sign out</SubmitButton>
-      </form>
+      </form></div></LocalPortalChrome>
     </header>
-    <nav className="sp-nav" aria-label="Supplier panel navigation">
+    <LocalPortalChrome><nav className="sp-nav editorial-supplier-nav" aria-label="Supplier panel navigation">
+      <Link href="/portal/supplier/overview" aria-current={current==="overview"?"page":undefined}>Overview</Link>
       {workPanel && <Link href="/portal/supply" aria-current={current==="supply"?"page":undefined}>{workPanel}</Link>}
       <Link href="/portal/messages" aria-current={current==="messages"?"page":undefined}>Messages</Link>
-      <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link>
-    </nav>
+      <details className="supplier-business-menu" open={["statements","payouts","application"].includes(current)}><summary>Publishing &amp; finance</summary><div><Link href="/portal/print-quotes">Print quotes</Link>
+      <Link href="/portal/contracts">Print contracts</Link>
+      <Link href="/portal/settlements">Print settlements</Link>
+      <Link href="/portal/statements" aria-current={current==="statements"?"page":undefined}>Statements</Link>
+      <Link href="/portal/payouts" aria-current={current==="payouts"?"page":undefined}>Payouts</Link>
+      <Link href="/portal/application" aria-current={current==="application"?"page":undefined}>Application</Link></div></details>
+    </nav></LocalPortalChrome>
   </>;
 }

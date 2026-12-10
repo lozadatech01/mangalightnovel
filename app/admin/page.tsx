@@ -1,2 +1,27 @@
-import {redirect} from "next/navigation";
-export default function AdminHome(){redirect("/admin/supply-work");}
+import Link from "@/app/components/workspace-link";
+import {requireAdmin} from "@/lib/auth/authorization";
+import {createClient} from "@/lib/supabase/server";
+import {WorkspaceHeading} from "@/app/components/workspace-heading";
+import {ArrowRight,BookOpen,Mail,PackageCheck,ScrollText,Users,Wallet,ChartNoAxesCombined} from "lucide-react";
+import "./workdesk.css";
+export default async function Page(){
+ await requireAdmin();const db=await createClient();const {data,error}=await db.rpc("manga_admin_overview");
+ const counts:Record<string,unknown>=!error&&data&&typeof data==="object"&&!Array.isArray(data)?data:{};
+ const n=(k:string)=>typeof counts[k]==="number"&&Number.isSafeInteger(counts[k])&&(counts[k] as number)>=0?counts[k] as number:null;
+ const fmt=(k:string)=>n(k)?.toLocaleString("en-PH")??"—";
+ const stamp=typeof counts.observed_at==="string"&&Number.isFinite(Date.parse(counts.observed_at))?new Intl.DateTimeFormat("en-PH",{dateStyle:"medium",timeStyle:"short",timeZone:"Asia/Manila"}).format(new Date(counts.observed_at)):null;
+ const groups=[
+ {title:"Publishing",desc:"Editorial review and release",icon:BookOpen,href:"/admin/supply-work",rows:[["Submitted titles","submitted_items","/admin/supply-work"]]},
+ {title:"Suppliers",desc:"Applications, conversations and deliveries",icon:Users,href:"/admin/relations",rows:[["Applications awaiting review","pending_applications","/admin/onboarding"],["Unread conversations","unread_conversations","/admin/relations"],["Deliveries to review","deliveries_to_review","/admin/contracts"],["Accepted invitations","accepted_invitations","/admin/relations"]]},
+ {title:"Reader care",desc:"Orders and purchase assistance",icon:PackageCheck,href:"/admin/orders",rows:[["Paid orders awaiting dispatch","print_to_dispatch","/admin/orders"],["Open support requests","open_support","/admin/order-support"],["Digital access remedies","access_remedies","/admin/access-remedies"],["Print orders in transit","print_in_transit","/admin/orders"]]},
+ {title:"Finance",desc:"Settlement and reconciliation",icon:Wallet,href:"/admin/reporting/finance",rows:[["Awaiting transfer","settlements_to_transfer","/admin/settlements"],["Awaiting reconciliation","settlements_to_reconcile","/admin/settlements"],["Settlement mismatches","settlement_mismatches","/admin/settlements"]]}
+ ];
+ const urgent=[["Settlement mismatches","settlement_mismatches","/admin/settlements"],["Digital access remedies","access_remedies","/admin/access-remedies"],["Paid orders awaiting dispatch","print_to_dispatch","/admin/orders"],["Applications awaiting review","pending_applications","/admin/onboarding"],["Open support requests","open_support","/admin/order-support"],["Deliveries to review","deliveries_to_review","/admin/contracts"],["Unread conversations","unread_conversations","/admin/relations"]].filter(x=>(n(x[1])??0)>0);
+ return <main className="editor-desk ink-main admin-desk"><WorkspaceHeading eyebrow="Department administration" title="Publishing overview" description="Review current work, manage publishing, and follow customer and supplier operations."/>
+ <p className="ink-main-muted">{stamp?"Counts updated "+stamp+" PHT":"Current count timestamp unavailable"}</p>
+ {error&&<p role="alert" className="ed-warning">Work counts could not be loaded. The workspaces below remain available.</p>}
+ <section className="ink-main-section ed-attention"><div className="ink-section-heading"><div><h2>Needs attention</h2><p>Open the relevant workspace to see current records and permitted actions.</p></div></div>{urgent.length?<div className="ed-attention-list">{urgent.map(([label,key,href])=><Link key={key} href={href}><span>{label}</span><strong>{fmt(key)}</strong><ArrowRight size={17} aria-hidden="true"/></Link>)}</div>:<p className="ink-main-muted">{error||Object.keys(counts).length===0?"Attention counts unavailable.":"No items in the highlighted queues currently require attention."}</p>}</section>
+ <section><div className="ink-section-heading"><div><h2>Operational workspaces</h2><p>Counts are records, not permissions or guaranteed available actions.</p></div></div><div className="ed-work-grid">{groups.map(g=><section className="ed-area" key={g.title}><header><g.icon size={23} aria-hidden="true"/><div><h3>{g.title}</h3><p>{g.desc}</p></div></header>{g.rows.map(([label,key,href])=><Link className="ed-area-row" key={key} href={href}><span>{label}</span><strong>{fmt(key)}</strong></Link>)}<Link className="ink-main-secondary" href={g.href}>Open {g.title.toLowerCase()} <ArrowRight size={16} aria-hidden="true"/></Link></section>)}</div></section>
+ <section className="ink-main-section ed-directory"><div className="ink-section-heading"><div><h2>Manage the department</h2><p>Reference and analysis tools.</p></div></div><div className="ed-directory-grid"><Link href="/admin/catalog"><BookOpen size={20} aria-hidden="true"/>Published books<ArrowRight size={16} aria-hidden="true"/></Link><Link href="/admin/accounts"><Users size={20} aria-hidden="true"/>Account directory<ArrowRight size={16} aria-hidden="true"/></Link><Link href="/admin/intelligence"><ChartNoAxesCombined size={20} aria-hidden="true"/>Business intelligence<ArrowRight size={16} aria-hidden="true"/></Link></div><details className="ink-quiet-disclosure"><summary>More workspaces</summary><div className="ed-directory-grid">{[["Digital releases","/admin/supply-work?view=release"],["Print releases","/admin/print-release"],["Invite publisher","/admin/onboarding/invite"],["Digital statements","/admin/reporting/statements"],["Payouts","/admin/reporting/payouts"],["Edition sales OLAP","/admin/finance-cube"]].map(([label,href])=><Link key={href} href={href}>{label}<ArrowRight size={16} aria-hidden="true"/></Link>)}</div></details></section>
+ </main>;
+}

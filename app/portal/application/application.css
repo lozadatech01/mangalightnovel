@@ -1,0 +1,39 @@
+/* Application modes: status, editable form, and read-only record are visibly distinct. */
+.application-workspace{max-width:1080px}
+.application-workspace .application-stack{display:grid;gap:20px;max-width:940px;margin:24px auto}
+.application-workspace .application-status{display:grid;gap:20px;padding:clamp(18px,3vw,28px);border:1px solid #d9cdbc;border-left:4px solid #775635;background:#fffdf9;border-radius:12px}
+.application-workspace .application-status[data-tone=verified]{border-left-color:#23734b}
+.application-workspace .application-status[data-tone=pending]{border-left-color:#966416}
+.application-workspace .application-status[data-tone=attention]{border-left-color:#9b4636}
+.application-workspace .application-status-main{display:flex;gap:14px;align-items:flex-start;min-width:0}
+.application-workspace .application-status-icon{flex:none;margin-top:4px;color:#775635}
+.application-workspace [data-tone=verified] .application-status-icon{color:#23734b}
+.application-workspace [data-tone=pending] .application-status-icon{color:#966416}
+.application-workspace [data-tone=attention] .application-status-icon{color:#9b4636}
+.application-workspace .application-eyebrow{font-size:.8rem;font-weight:650;color:#6b6054;margin:0 0 5px}
+.application-workspace .application-stack h2{font-size:1.25rem;line-height:1.35;margin:0 0 6px;color:#30271f}
+.application-workspace .application-stack p{line-height:1.55;margin:0;overflow-wrap:anywhere}
+.application-workspace .application-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.application-workspace :is(.application-primary,.application-secondary){display:inline-flex;justify-content:center;align-items:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:7px;border:1px solid #775635;font-weight:650;text-decoration:none}
+.application-workspace .application-primary{background:#775635;color:#fffdf9}
+.application-workspace .application-primary:hover{background:#604428}
+.application-workspace .application-secondary{background:transparent;color:#604428}
+.application-workspace .application-secondary:hover{background:#f0e7d9}
+.application-workspace :is(.application-record,.application-edit,.application-feedback){margin:0;padding:clamp(18px,3vw,28px);border:1px solid #ded5c7;border-radius:12px;min-width:0;background:#fffdf9}
+.application-workspace .application-feedback{background:#f0e9de;border:none}
+.application-workspace .application-feedback h2{font-size:1rem;font-family:inherit;font-weight:700}
+.application-workspace :is(.application-record,.application-edit)>header{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap;padding-bottom:18px;border-bottom:1px solid #e2d9cc}
+.application-workspace :is(.application-record,.application-edit)>header p{font-size:.9rem;color:#6b6054}
+.application-workspace .application-mode{display:inline-flex;align-items:center;gap:7px;color:#6b6054;font-size:.82rem;font-weight:600;white-space:nowrap}
+.application-workspace .application-facts{margin:20px 0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.application-workspace .application-facts dt{font-size:.85rem;color:#6b6054;margin-bottom:5px;font-weight:550}
+.application-workspace .application-facts dd{margin:0;line-height:1.55;overflow-wrap:anywhere;white-space:pre-wrap}
+.application-workspace .application-full{grid-column:1/-1}
+.application-workspace .application-record-note{border-top:1px solid #e2d9cc;padding-top:16px;color:#6b6054;font-size:.9rem}
+.application-workspace .application-record-note a{color:#604428;text-decoration:underline;text-underline-offset:3px;font-weight:600}
+.application-workspace .application-edit .sp-form{margin-top:22px;gap:18px}
+.application-workspace .application-edit input:not([type=checkbox]),.application-workspace .application-edit textarea{background:#fff;border:1px solid #9c8b78;border-radius:7px;font-size:1rem;min-height:44px}
+.application-workspace .application-edit button{min-height:44px;background:#775635;color:#fffdf9}
+.application-workspace .application-footnote{color:#6b6054;font-size:.85rem}
+.application-workspace :is(a,button,input,textarea):focus-visible{outline:2px solid #775635;outline-offset:3px}
+@media(max-width:580px){.application-workspace .application-stack{gap:14px;margin:16px auto}.application-workspace .application-actions{align-items:stretch;flex-direction:column}.application-workspace .application-facts{grid-template-columns:1fr;gap:16px}}

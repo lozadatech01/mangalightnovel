@@ -1,0 +1,3 @@
+# Original demonstration content
+
+Rain Atlas and Tide Clock match two existing creator draft titles observed on December 6, 2026. Each includes a complete two-chapter miniature story with one text page per chapter and a manifest. These are actual original source texts, not seeded catalog records. Use the normal supplier delivery and editorial approval path only after authorized staff and supplier access is available. The manifests are not executed by deployment or database migration. No simulated purchase, contract, rights approval or settlement is asserted. Manga artwork and Anime playable assets still need actual original files. Do not convert rollback fixtures into live data or remove existing seed safeguards.

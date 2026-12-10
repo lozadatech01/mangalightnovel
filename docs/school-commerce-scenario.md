@@ -1,0 +1,3 @@
+# Classroom commerce
+
+Tide Clock [SCHOOL DEMO] now published through the ordinary text delivery, manifest review and release flow. Two original chapters, new submitted revision 4, explicit fictional worldwide classroom grant. One PHP 10 internal school-demo payment and unlocked order. Purchased reader can read both actual text pages; another reader denied. No external charge. Live PayMongo blocked on school orders; checkout guarded for school terms to confirmed demo users. Preview row withdrawn after release. Temporary rights/finance delegations revoked. No actual rights transfer or financial payment asserted.

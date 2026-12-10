@@ -1,0 +1,6 @@
+create function public.book_catalog_source_links(p_staff uuid,p_editions uuid[]) returns jsonb language sql stable security definer set search_path='' as $$
+select coalesce(jsonb_agg(jsonb_build_object('edition_id',e.edition_id,'digital',coalesce((select jsonb_agg(jsonb_build_object('item',a.item_id,'revision',a.revision) order by a.published_at desc) from book_sales.release_approvals a where a.edition_id=e.edition_id and a.published_at is not null),'[]'::jsonb),'print',coalesce((select jsonb_agg(jsonb_build_object('request',d.request_id,'delivery',d.id,'item',r.item_id,'revision',r.revision) order by x.recorded_at desc) from commercial_work.print_receipt x join commercial_work.delivery d on d.id=x.delivery_id join commercial_work.request r on r.id=d.request_id where x.edition_id=e.edition_id),'[]'::jsonb))),'[]'::jsonb)
+from book_sales.editions e where e.edition_id=any(p_editions) and cardinality(p_editions) between 1 and 24 and exists(select 1 from public.staff_roles s join auth.users u on u.id=s.user_id where s.user_id=p_staff and s.role='dept_admin' and u.email_confirmed_at is not null)
+$$;
+revoke all on function public.book_catalog_source_links(uuid,uuid[]) from public,anon,authenticated,service_role;
+grant execute on function public.book_catalog_source_links(uuid,uuid[]) to service_role;;

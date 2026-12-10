@@ -1,7 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
+import {isolatedAuth,activate,remembered,forget,clearRemembered} from "@/lib/supabase/remembered";
 import { createClient } from "@/lib/supabase/server";
-import { selfSignupTypes,invitationTypes,isSupplier } from "@/lib/portal/config";
+import { selfSignupTypes } from "@/lib/portal/config";
+import { signedInEntry } from "@/lib/auth/signed-in-entry";
 
 function validEmail(email: string) {
  return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -25,22 +27,9 @@ export async function signIn(formData: FormData) {
    await db.auth.signOut();
    redirect("/login?error=unconfirmed");
  }
- const {data:staff,error:staffError} = await db.from("staff_roles").select("role").eq("user_id",user.id).maybeSingle();
- if (!staffError && staff?.role === "dept_admin") redirect("/admin");
- const {data:account,error:accountError} = await db.from("portal_accounts").select("account_type,status").eq("user_id",user.id).maybeSingle();
- if (accountError || !account) {
-   await db.auth.signOut();
-   redirect("/login?error=unauthorized");
- }
- if(account.status!=="active") {
-  await db.auth.signOut();
-  redirect("/login?error=suspended");
- }
- if(isSupplier(account.account_type)) {
-  const {data:relation,error:relationError}=await db.from("supplier_relationships").select("status").eq("user_id",user.id).maybeSingle();
-  if(relationError || (relation ? relation.status!=="completed" : invitationTypes.includes(account.account_type)))redirect("/invitation");
- }
- redirect("/portal");
+ const {target}=await signedInEntry(db,user.id);
+ if(target.startsWith("/login"))await db.auth.signOut();
+ redirect(target);
 }
 export async function register(formData: FormData) {
  const email=String(formData.get("email")??"").trim().toLowerCase();
@@ -65,9 +54,38 @@ export async function register(formData: FormData) {
  redirect("/login?notice=check-email");
 }
 export async function signOut() {
+ await clearRemembered();
  if(configured()) {
    const db=await createClient();
    await db.auth.signOut();
  }
  redirect("/login");
 }
+
+async function switchDestination(db:ReturnType<typeof isolatedAuth>,id:string){const {target}=await signedInEntry(db,id);return target.startsWith("/login")?null:target;}
+function switchReady(){return !!process.env.NEXT_PUBLIC_SUPABASE_URL&&!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;}
+export async function switchAccount(formData:FormData){
+ if(!switchReady())redirect("/switch-account?error=configuration");
+ const raw=String(formData.get("email")??"").trim(),password=formData.get("password"),email=raw.toLowerCase()==="admin"?process.env.ADMIN_LOGIN_EMAIL:raw;
+ if(!email||email.length>254||!email.includes("@")||typeof password!=="string"||!password||password.length>1024)redirect("/switch-account?error=invalid");
+ const db=isolatedAuth();const {data,error}=await db.auth.signInWithPassword({email,password});
+ if(error||!data.session||!data.user?.email_confirmed_at)redirect("/switch-account?error=invalid");
+ const target=await switchDestination(db,data.user.id);
+ if(!target){await db.auth.signOut({scope:"local"});redirect("/switch-account?error=unauthorized");}
+ const result=await activate(data.session,data.user,formData.get("remember")==="yes");
+ if(result!=="ok"){await db.auth.signOut({scope:"local"});redirect("/switch-account?error="+result);}
+ redirect(target);
+}
+export async function useRememberedAccount(formData:FormData){
+ if(!switchReady())redirect("/switch-account?error=configuration");
+ const id=String(formData.get("id")??"");const saved=await remembered(id);
+ if(!saved)redirect("/switch-account?error=expired");
+ const db=isolatedAuth();const {data,error}=await db.auth.refreshSession({refresh_token:saved.refresh});
+ if(error||!data.session||data.user?.id!==id||!data.user.email_confirmed_at){await forget(id);redirect("/switch-account?error=expired");}
+ const target=await switchDestination(db,id);
+ if(!target){await forget(id);await db.auth.signOut({scope:"local"});redirect("/switch-account?error=unauthorized");}
+ const result=await activate(data.session,data.user,true);
+ if(result!=="ok"){await forget(id);await db.auth.signOut({scope:"local"});redirect("/switch-account?error="+result);}
+ redirect(target);
+}
+export async function removeRememberedAccount(formData:FormData){const id=String(formData.get("id")??"");const saved=await remembered(id);if(saved){await forget(id);if(switchReady()){const db=isolatedAuth();const {data,error}=await db.auth.refreshSession({refresh_token:saved.refresh});if(!error&&data.user?.id===id)await db.auth.signOut({scope:"local"});}}redirect("/switch-account");}

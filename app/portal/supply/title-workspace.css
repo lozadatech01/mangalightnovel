@@ -1,0 +1,22 @@
+/* The work title, current step and creative canvas are the visual hierarchy. */
+.author-title-workspace{--author-ink:#29231f;--author-muted:#6a6058;--author-accent:#84273c;--author-line:#ddd5cb;--author-paper:#fffdfa;--author-ground:#f5f2ed;max-width:1440px;width:100%;padding:clamp(14px,2.7vw,32px)}
+.author-title-frame{min-width:0;display:grid;gap:24px;color:var(--author-ink)}
+.author-title-head{display:grid;gap:12px}
+.author-title-head .author-back{display:inline-flex;align-items:center;gap:7px;font-size:.9rem;font-weight:600;text-decoration:none;color:var(--author-muted);min-height:44px;width:fit-content}
+.author-title-head .author-back:hover{text-decoration:underline}
+.author-title-line{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.author-title-line h1{font-family:Georgia,serif;font-size:clamp(1.9rem,3.4vw,2.75rem)!important;line-height:1.12!important;letter-spacing:-.035em;margin:0!important;overflow-wrap:anywhere}
+.author-state{display:inline-flex;align-items:center;gap:6px;color:var(--author-muted);font-size:.8rem;font-weight:600}
+.author-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--author-line);gap:6px}
+.author-steps .author-step{display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:12px 10px;min-height:54px;position:relative;color:var(--author-muted);text-decoration:none;font-size:.92rem;font-weight:550;border-bottom:3px solid transparent}
+.author-step-number{width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#e9e3db;font-size:.8rem;flex:none}
+.author-steps .active{color:var(--author-accent);font-weight:700;border-color:var(--author-accent)}
+.author-steps .active .author-step-number{background:var(--author-accent);color:white}
+.author-step small{font-size:.7rem;font-weight:500;color:var(--author-muted)}
+.author-step.locked{color:#756d66}
+.author-steps a:hover:not(.active){background:#ebe5dd}
+.author-history{margin-top:6px;border-top:1px solid var(--author-line);padding:16px 0;font-size:.9rem;color:var(--author-muted)}
+.author-history summary{cursor:pointer;font-weight:600;width:fit-content;min-height:44px;padding-top:8px}
+.author-history small{font-weight:400}
+.author-title-frame :focus-visible{outline:3px solid var(--author-accent);outline-offset:3px}
+@media(max-width:700px){.author-title-frame{gap:16px}.author-steps{display:flex;overflow-x:auto;scrollbar-width:thin}.author-steps .author-step{flex:0 0 auto;white-space:nowrap;min-height:48px;padding:10px}.author-step small{display:none}}

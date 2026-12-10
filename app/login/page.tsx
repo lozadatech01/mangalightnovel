@@ -10,13 +10,12 @@ export default async function Login({searchParams}:{searchParams:Promise<{error?
  const p=await searchParams;
  const error=p.error?messages[p.error]??messages.invalid:null;
  const notice=p.notice==="password-reset"?"Password updated. Sign in with your new password.":p.notice==="check-email"?"If registration was accepted, check your email for a confirmation link.":null;
-return <AuthCard><h1>Sign in</h1><p className="mn-subtitle">Access your reading or publishing account.</p>
+return <AuthCard><h1>Sign in</h1><p className="mn-subtitle">Sign in with your existing reader, author, publisher or administrator account.</p>
  {error&&<p role="alert" className="mn-error">{error}</p>}{notice&&<p role="status">{notice}</p>}
- <form action={signIn}><label htmlFor="mn-email">Email or username</label><input id="mn-email" name="email" type="text" autoComplete="username" required/>
+ <form action={signIn}><label htmlFor="mn-email">Email address</label><input id="mn-email" name="email" type="text" autoComplete="username" required/>
  <label htmlFor="mn-password">Password</label><PasswordField/><Link className="mt-3 inline-block text-sm font-semibold underline underline-offset-4" href="/forgot-password">Forgot password?</Link>
       <SubmitButton className="mn-submit" pendingLabel="Signing in…">Sign in</SubmitButton></form>
  <p><Link className="portal-inline-link" href="/books">Browse books</Link></p>
- <p><Link className="portal-inline-link" href="/register">Create a reader account</Link></p>
- <p><Link className="portal-inline-link" href="/register?role=creator">Become a supplier</Link></p>
+ <p><Link className="portal-inline-link" href="/register">Create account</Link></p>
  </AuthCard>;
 }

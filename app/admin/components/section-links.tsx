@@ -6,10 +6,11 @@ import styles from "./workspace-tabs.module.css";
 
 const mainLinks = [
   ["/admin/supply-work","Titles"], ["/admin/relations","Suppliers"],
-  ["/admin/orders","Orders"], ["/admin/analytics","Reports"], ["/admin/accounts","Accounts"]
+  ["/admin/orders","Orders"], ["/admin/order-support","Support"], ["/admin/analytics","Reports"], ["/admin/accounts","Accounts"]
 ] as const;
 const supplierViews = [
   ["/admin/relations","Contacts"], ["/admin/onboarding","Applications"],
+  ["/admin/contracts","Print contracts"], ["/admin/settlements","Print settlements"],
   ["/admin/supplier-activity","Activity"]
 ] as const;
 function includesPath(path:string,href:string) {return path===href || path.startsWith(href+"/");}
