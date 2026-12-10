@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {redirect} from "next/navigation";
 import CustomerCatalog from "@/app/components/customer-catalog";
 import {requirePortal} from "@/lib/auth/authorization";
@@ -14,5 +15,9 @@ export default async function DepartmentPortal({searchParams}:{searchParams:Prom
   redirect("/portal/supply");
  }
  const params=await searchParams;
- return <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} booksPage={params.booksPage} />;
+ const demoLink = kind === "reader" && user.app_metadata.loxada_demo === true;
+ return <>
+  {demoLink && <nav className="sr-shell" aria-label="Classroom samples"><Link href="/portal/samples">Classroom reading samples</Link></nav>}
+  <CustomerCatalog id={user.id} displayName={account.display_name} query={params.q} page={params.page} booksPage={params.booksPage} />
+ </>;
 }
