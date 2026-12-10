@@ -33,3 +33,9 @@
 .pc-subnav>a{color:#63584e;font-size:.87rem}.pc-subnav>a[aria-current=page]{color:#84273c;background:#f1e5e8;box-shadow:none}
 .pc-records{border-top:1px solid var(--pc-line);padding:4px 0}.pc-records summary{font-size:.83rem;cursor:pointer;padding:12px 8px;min-height:44px}
 @media(max-width:640px){.pc-top{min-height:56px}.pc-brand{font-size:1.25rem}.pc-nav>a{font-size:.85rem;padding-inline:10px}.pc-role{display:block;max-width:24vw;font-size:.67rem}.pc-account>summary{gap:5px;padding-inline:7px}.pc-person{max-width:22vw}}
+
+/* Keep the Reader header usable on narrow handsets and at text zoom. */
+.portal-workspace[data-mode=customer] .pc-top,.portal-workspace[data-mode=customer] .pc-nav{min-width:0;box-sizing:border-box}
+.portal-workspace[data-mode=customer] .pc-account{flex-shrink:1;max-width:65%}
+.portal-workspace[data-mode=customer] .pc-account>summary{min-width:0}
+@media(max-width:360px){.portal-workspace[data-mode=customer] .pc-top{padding-inline:10px;gap:5px}.portal-workspace[data-mode=customer] .pc-brand{font-size:1.1rem}.portal-workspace[data-mode=customer] .pc-role{display:none}.portal-workspace[data-mode=customer] .pc-person{max-width:33vw}.portal-workspace[data-mode=customer] .pc-nav>a{min-width:0;padding-inline:6px;font-size:.83rem}}
