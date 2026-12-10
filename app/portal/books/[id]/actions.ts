@@ -25,17 +25,18 @@ export async function checkout(_previous:CheckoutState,form:FormData):Promise<Ch
  if(account.account_type!=="reader") redirect("/portal");
  const edition=String(form.get("edition")??"");
  const order=String(form.get("order")??"");
- const school=form.get("school")==="yes";
  const recovery=async(message:string):Promise<CheckoutState>=>{const latest=await createAdminClient()?.rpc("book_offer",{p_edition:edition});return latest?.data?{message,offer:latest.data as BookOffer}:{message:latest?.error?"Could not refresh this offer. Retry or return to Browse.":"This edition is no longer available. Return to Browse.",unavailable:!latest?.error};};
- if(school){
+ const offer=await createAdminClient()?.rpc("book_offer",{p_edition:edition});
+ if(offer?.error||!offer?.data) return recovery("This edition is unavailable. Review the current offer and retry.");
+ // The authoritative offer determines the settlement path. Never trust a client flag.
+ if(offer.data.school_demo===true){
+  if(String(user.app_metadata?.loxada_demo)!=="true")return {message:"Purchasing this edition is currently unavailable for your account.",unavailable:true};
   const r=await sessionDb.rpc("book_school_checkout",{p_order:order,p_edition:edition,p_qty:Number(form.get("qty")),p_quote:Number(form.get("revision"))});
-  if(r.error||!r.data){console.warn("book school checkout failed",{code:r.error?.code});return recovery(r.error?.code==="42501"?"This account cannot use classroom checkout.":"Purchase could not be completed. Current price and availability are shown below. Review and retry; your quantity is preserved.");}
+  if(r.error||!r.data){console.warn("internal checkout failed",{code:r.error?.code});return recovery(r.error?.code==="42501"?"Purchasing this edition is currently unavailable for your account.":"Purchase could not be completed. Current price and availability are shown below. Review and retry; your quantity is preserved.");}
   revalidatePath("/portal/library");revalidatePath("/portal/orders");redirect("/portal/orders?notice=purchased");
  }
  if(!await canPay()) return {message:"Online payment is currently unavailable. Please retry later."};
- const offer=await createAdminClient()?.rpc("book_offer",{p_edition:edition});
- if(offer?.error||!offer?.data||offer.data.school_demo) return recovery("This offer is unavailable for external checkout.");
- const format=form.get("format");
+ const format=offer.data.format;
  const ship=format==="print"?Object.fromEntries(["first","last","line","city","province","postal","phone"].map(k=>[k,String(form.get(k)??"").trim()])):null;
  const db=createAdminClient();
  const result=await db?.rpc("book_begin_checkout",{p_actor:user.id,p_order:order,p_edition:edition,p_qty:Number(form.get("qty")),p_quote:Number(form.get("revision")),p_ship:ship?{...ship,country:"PH"}:null});
