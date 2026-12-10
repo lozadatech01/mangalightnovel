@@ -2,7 +2,7 @@ export const kinds=["all","MANGA","LIGHT_NOVEL"] as const;
 export const formats=["all","digital","print","free"] as const;
 export type BookKind=typeof kinds[number];
 export type BookFormat=typeof formats[number];
-export type Title={work_id:string;title:string;kind:string;volume_count:number;free_count:number;formats:Exclude<BookFormat,"all">[];min_price:number|null;owned:boolean;demo:boolean};
+export type Title={work_id:string;title:string;kind:string;volume_count:number;free_count:number;formats:Exclude<BookFormat,"all">[];min_price:number|null;max_price?:number|null;owned:boolean;demo:boolean};
 export type Edition={id:string;title:string;position:number;format:Exclude<BookFormat,"all">;price:number|null;shipping:number;owned:boolean;demo:boolean;read_id:string|null};
 export type StoreResult={titles:Title[];title:Title|null;entries:Edition[]};
 export function browseParams(q?:string,kind?:string,format?:string,work?:string,page?:string){
@@ -21,3 +21,5 @@ export const canWishlistEdition=(entry:Pick<Edition,"format"|"owned">)=>entry.fo
 
 export function normalizeFilters(input:{q:string;kind:BookKind;format:BookFormat}){const p=browseParams(input.q,input.kind,input.format);return {q:p.q,kind:p.kind,format:p.format};}
 export function filterDescription(p:ReturnType<typeof browseParams>){return [p.q?"“"+p.q+"”":"",p.kind!=="all"?kindLabel(p.kind):"",p.format!=="all"?formatLabel(p.format):""].filter(Boolean).join(" · ");}
+
+export function priceVaries(t:Pick<Title,"min_price"|"max_price">){return t.min_price!==null&&(typeof t.max_price!=="number"||t.max_price>t.min_price);}

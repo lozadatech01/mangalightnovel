@@ -9,16 +9,17 @@ import Link from "./workspace-link";
 import {departmentId} from "@/lib/portal/config";
 import {createAdminClient} from "@/lib/supabase/admin";
 import {price} from "@/lib/books/model";
-import {browseParams,bookstoreHref,kindLabel,formatLabel,displayTitle,canWishlistEdition,filterDescription,type Title,type StoreResult,type Edition} from "@/lib/books/bookstore";
+import {browseParams,bookstoreHref,kindLabel,formatLabel,displayTitle,canWishlistEdition,filterDescription,priceVaries,type Title,type StoreResult,type Edition} from "@/lib/books/bookstore";
 import "./reader-bookstore.css";
 function Formats({title}:{title:Title}){return <div className="store-formats">{title.formats.map(f=><span key={f}>{formatLabel(f)}</span>)}</div>}
-function TitleCard({title,href}:{title:Title;href:string}){
- return <Link className="store-title-card" href={href} aria-label={"View "+displayTitle(title)}>
-  <BookJacket title={title}/><div className="store-title-body"><div><p className="store-meta">{kindLabel(title.kind)}{title.demo?" · Classroom demo":""}</p><h2>{displayTitle(title)}</h2><Formats title={title}/></div>
-  <div><p className="store-count">{[title.volume_count?title.volume_count+" volume"+(title.volume_count===1?"":"s"):"",title.free_count?title.free_count+" free chapter"+(title.free_count===1?"":"s"):""].filter(Boolean).join(" · ")}</p>
+function TitleCard({title,href,showDemo}:{title:Title;href:string;showDemo:boolean}){
+ return <Link className="store-title-card" href={href} aria-label={"View "+displayTitle(title)+(showDemo&&title.demo?", classroom demo":"")}>
+  <BookJacket title={title}/>
+  <div className="store-title-body"><h2>{displayTitle(title)}</h2>
+  <p className="store-title-meta">{[kindLabel(title.kind),...title.formats.map(formatLabel)].join(" · ")}{showDemo&&title.demo?" · Demo":""}</p>
+  {title.min_price!==null?<p className="store-price">{priceVaries(title)&&<small>From </small>}{price(title.min_price)}</p>:title.free_count>0?<p className="store-price">Free reading</p>:null}
   {title.owned&&<span className="store-owned"><Check size={15} aria-hidden="true"/>In your library</span>}
-  {title.min_price!==null&&<p className="store-price"><small>From </small>{price(title.min_price)}</p>}
-  <span className="store-card-action">View title <ArrowRight size={17} aria-hidden="true"/></span></div></div>
+  </div>
  </Link>;
 }
 function EditionRow({entry,account,publicView=false}:{entry:Edition;account:string;publicView?:boolean}){
@@ -41,16 +42,18 @@ export default async function CustomerCatalog({id,query,page,booksPage,work,kind
  const base=url(null),retry=url(p.work,p.page);
  const rows=p.work?data?.entries:data?.titles;
  const filtered=!!p.q||p.kind!=="all"||p.format!=="all";
+ const displayed=data?.titles.slice(0,24)??[];
+ const allDemo=displayed.length>0&&displayed.every(t=>t.demo);
  return <main className={"reader-store"+(publicView?" public-store":"")} data-dept={departmentId}>
- {publicView&&<header className="public-store-nav"><Link href="/books" className="public-store-brand">Loxada <i>Ink</i></Link><Link className="store-wishlist-link" href="/login">Sign in</Link></header>}
+ {publicView&&<header className="public-store-nav"><Link href="/books" className="public-store-brand">MangaLightnovel</Link><Link className="store-wishlist-link" href="/login">Sign in</Link></header>}
  {p.work?<><div className="store-heading-row"><Link className="store-back" href={base}><ArrowLeft size={17} aria-hidden="true"/>Back to Browse</Link>{!publicView&&<Link className="store-wishlist-link" href={wishlistHref}><Bookmark size={18} aria-hidden="true"/>Wishlist</Link>}</div>
  {!data?<WorkspaceEmpty error title="Title unavailable" description="Could not load this title. Please try again." href={retry} action="Try again"/>:!data.title?<WorkspaceEmpty kind="books" title="Title no longer available" description="Browse the current catalog for available books." href={base} action="Browse titles"/>:<>
  <header className="store-detail"><BookJacket title={data.title}/><div><p className="store-meta">{kindLabel(data.title.kind)}{data.title.demo?" · Classroom demo":""}</p><h1>{displayTitle(data.title)}</h1><Formats title={data.title}/>{data.title.demo&&<p className="store-muted">Classroom demonstration. No actual funds or physical delivery.</p>}<p className="store-muted">Select a volume or available chapter below.</p></div></header>
  <section className="store-editions" aria-labelledby="store-editions"><div className="store-section-head"><h2 id="store-editions">Volumes &amp; reading options</h2><p>Choose an edition to buy or read.</p></div>{data.entries.length?data.entries.slice(0,24).map(entry=><EditionRow key={entry.format+":"+entry.id} entry={entry} account={id} publicView={publicView}/>):<WorkspaceEmpty kind="books" title="No more editions" description="Return to the first page." href={url()} action="First page"/>}</section></>}</>:<>
- <header className="store-heading store-heading-row"><div><p className="store-meta">Loxada Ink · Bookstore</p><h1>Find your next story</h1></div>{!publicView&&<div className="store-heading-actions">{demoAccount&&<Link className="store-wishlist-link" href={samplesHref}>Sample reading</Link>}<Link className="store-wishlist-link" href={wishlistHref}><Bookmark size={18} aria-hidden="true"/>Wishlist</Link></div>}</header>
+ <header className="store-heading store-heading-row"><h1 className="store-browse-heading">Browse</h1>{!publicView&&<div className="store-heading-actions">{demoAccount&&<Link className="store-wishlist-link" href={samplesHref}>Sample reading</Link>}<Link className="store-wishlist-link" href={wishlistHref}><Bookmark size={18} aria-hidden="true"/>Wishlist</Link></div>}</header>
  <section className="store-search-region" aria-label="Find a book"><StoreFilters query={p.q} kind={p.kind} format={p.format} page={p.page} route={route} publicView={publicView}/>{!publicView&&<SearchHistory key={id} account={id} query={p.q} kind={p.kind} format={p.format}/>}</section>
- <section className="store-catalog" aria-labelledby="store-catalog"><div className="store-section-head"><h2 id="store-catalog">{filtered?"Search results":"Browse titles"}</h2>{data&&<p className="store-result-count" role="status" aria-live="polite">{data.titles.length>24?"24+ titles on this page":data.titles.length+" "+(data.titles.length===1?"title":"titles")}{filtered?" · "+filterDescription(p):""}</p>}</div>
- {!data?<WorkspaceEmpty error title="Bookstore unavailable" description="Could not load the catalog." href={retry} action="Try again"/>:!data.titles.length?<WorkspaceEmpty kind="search" title={p.page>1?"No more titles":filtered?"No matching titles":"No titles available"} description={filtered?"Try another search or change your filters.":"Check back for new releases."} href={filtered?route:p.page>1?base:undefined} action={filtered?"Clear filters":"First page"}/>:<div className="store-grid">{data.titles.slice(0,24).map(t=><TitleCard key={t.work_id} title={t} href={url(t.work_id)}/>)}</div>}</section>
+ <section className="store-catalog" aria-label={filtered?"Search results":"Book catalog"}>{filtered&&data&&displayed.length>0&&<p className="store-result-count" role="status" aria-live="polite">{data.titles.length>24?"24+ matching titles":displayed.length+" matching "+(displayed.length===1?"title":"titles")} · {filterDescription(p)}</p>}{allDemo&&<p className="store-demo-notice">Classroom demo · No real payments or physical delivery.</p>}
+ {!data?<WorkspaceEmpty error title="Bookstore unavailable" description="Could not load the catalog." href={retry} action="Try again"/>:!data.titles.length?<WorkspaceEmpty kind="search" title={p.page>1?"No more titles":filtered?"No matching titles":"No titles available"} description={filtered?"Try another search or change your filters.":"Check back for new releases."} href={filtered?route:p.page>1?base:undefined} action={filtered?"Clear filters":"First page"}/>:<div className="store-grid">{displayed.map(t=><TitleCard key={t.work_id} title={t} href={url(t.work_id)} showDemo={!allDemo}/>)}</div>}</section>
  </>}
  {data&&rows&&(p.page>1||rows.length>24)&&<nav className="store-pages" aria-label={p.work?"Edition pages":"Title pages"}>{p.page>1&&<Link href={url(p.work,p.page-1)}>Previous</Link>}<span>Page {p.page}</span>{rows.length>24&&<Link href={url(p.work,p.page+1)}>Next</Link>}</nav>}
  </main>;

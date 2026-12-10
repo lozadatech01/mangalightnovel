@@ -43,11 +43,11 @@ export default function StoreFilters({query,kind,format,page,route="/portal",pub
  return <form action={route} method="get" onSubmit={submit} className="store-search-form">
   <div className="store-search-line">
    <label className="store-search-field"><span className="sr-only">Search by title</span><Search size={22} aria-hidden="true"/><input type="search" name="q" placeholder="Search titles" value={draft.q} maxLength={100} onChange={e=>schedule({...latest.current,q:e.target.value})} onCompositionStart={()=>{composing.current=true;cancelTimer();setDebouncing(false);}} onCompositionEnd={e=>{composing.current=false;schedule({...latest.current,q:e.currentTarget.value});}}/></label>
-   <button className="store-primary" type="submit">Search</button>
+   <button className="sr-only" type="submit" tabIndex={-1}>Search</button>
   </div>
   <div className="store-filters">
-   <label>Story type<select name="kind" value={draft.kind} onChange={e=>{const next={...latest.current,kind:e.target.value as BookKind};change(next);apply(next,"push");}}><option value="all">All stories</option><option value="MANGA">Manga</option><option value="LIGHT_NOVEL">Light novels</option></select></label>
-   <label>Format<select name="format" value={draft.format} onChange={e=>{const next={...latest.current,format:e.target.value as BookFormat};change(next);apply(next,"push");}}><option value="all">All formats</option><option value="digital">Digital</option><option value="print">Print</option>{!publicView&&<option value="free">Free reading</option>}</select></label>
+   <label><span className="sr-only">Story type</span><select name="kind" value={draft.kind} onChange={e=>{const next={...latest.current,kind:e.target.value as BookKind};change(next);apply(next,"push");}}><option value="all">All stories</option><option value="MANGA">Manga</option><option value="LIGHT_NOVEL">Light novels</option></select></label>
+   <label><span className="sr-only">Format</span><select name="format" value={draft.format} onChange={e=>{const next={...latest.current,format:e.target.value as BookFormat};change(next);apply(next,"push");}}><option value="all">All formats</option><option value="digital">Digital</option><option value="print">Print</option>{!publicView&&<option value="free">Free reading</option>}</select></label>
    {hasFilters&&<button type="button" className="store-reset" onClick={()=>{const next:Filters={q:"",kind:"all",format:"all"};change(next);apply(next,"push");}}><X size={15} aria-hidden="true"/>Clear filters</button>}
    <span className="store-filter-status" role="status" aria-live="polite">{busy?"Updating results…":""}</span>
   </div>
